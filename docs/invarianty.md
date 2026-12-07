@@ -1583,6 +1583,22 @@ Pravidlá, ktoré platia naprieč projektom. Každé z nich zlyháva **ticho**.
     rám zostane prázdny so zmazaným stavovým riadkom, a ten treba zmazať, inak
     by NVDA+End čítal fakty session, ktorá už nebeží.
 
+    **Nie každé MDI okno je session** (claude-gui-lkk.7.10): Alt+Enter na
+    ceste otvorí súbor v `ui::FileWindow`, ktoré rám drží v `files_` vedľa
+    `sessions_`. `MainWindow::Active()` vracia len session a je null aj vtedy,
+    keď je vpredu súbor; Ctrl+Tab, Ctrl+F4 a fokus rámu idú cez
+    `ActiveChild()`, ktoré berie oboje. Klávesa session (F1, Ctrl+S, F5,
+    Ctrl+L) v okne so súborom povie `kSayFileWindow`, nie „žiadna session“ —
+    to by bola nepravda. Okno so súborom pri aktivácii prepíše stavový
+    riadok (cesta v poli projektu), inak by NVDA+End čítal session v pozadí;
+    session ho po návrate vyplní celý (`SetStatusBar`). Panel o ráme nevie
+    ani tu: súbor otvára cez `SessionPane::SetFileOpener`. Rám súbor
+    **prečíta hneď** (chyba je veta, ktorú povie ešte otvorený dialóg
+    zoznamu), ale okno **vyrobí až z poslanej správy** (`kMsgOpenFile`):
+    MDI okno vyrobené pod modálnym dialógom nedostane fokus, lebo rám je
+    zakázaný. Súbor sa nespúšťa cez `ShellExecute` — cestu napísal model
+    a `.bat` by bol program spustený z rozhovoru.
+
 25. **Proces CLI, ktorý skončil sám, je blok v prepise, a jeho stderr je
     obsah toho bloku.** CLI hovorí na stderr presne to, čo čitateľ potrebuje,
     keď session nejde — odmietnutú voľbu, obsadené id, holé `--resume`

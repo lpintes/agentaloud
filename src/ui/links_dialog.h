@@ -26,10 +26,20 @@ namespace ui {
 // whatever it is given, and this text was written by a model.
 bool OpenLink(const std::wstring& url);
 
-// One row per link, "title: address" when the link has a title.  `announce`
-// says the failure.  Returns once a link was opened or the dialog was
-// dismissed.
-void ShowLinks(HWND owner, std::vector<model::Link> links,
+// A row of the list: what it shows, and what opening it does -- empty when it
+// opened, otherwise the sentence to say.  Links and files alike
+// (claude-gui-lkk.7.10); the row says which, the caller words it.
+struct OpenTarget {
+  std::wstring row;
+  std::function<std::wstring()> open;
+};
+
+// "title: address" for a link with a title, the address alone otherwise.
+std::wstring LinkRow(const model::Link& link);
+
+// One row per target.  `announce` says a failure, with the dialog still up.
+// Returns once a target was opened or the dialog was dismissed.
+void ShowLinks(HWND owner, std::vector<OpenTarget> targets,
                const std::function<void(const std::wstring&)>& announce);
 
 }  // namespace ui

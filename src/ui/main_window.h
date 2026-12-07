@@ -15,9 +15,12 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
+#include <string>
 #include <vector>
 
 #include "agent/backend.h"
+#include "ui/file_window.h"
 #include "ui/new_session_dialog.h"
 #include "ui/session_window.h"
 #include "ui/speech.h"
@@ -95,8 +98,21 @@ class MainWindow : public win::Window {
   void SaveTranscript();
   // F5.  Changes the model of the active session.
   void ChooseModel();
-  // The session the reader is in, or null when none is open.
+  // The session the reader is in, or null when none is open -- or when the
+  // child in front is a file.
   SessionWindow* Active() const;
+  // Whichever child is in front, session or file; null when none is.
+  HWND ActiveChild() const;
+  // What a session's key says when there is no session in front: none is
+  // open, or the one in front shows a file.
+  std::wstring NoSessionText() const;
+  // Alt+Enter on a path (claude-gui-lkk.7.10), handed to every pane.  Reads
+  // the file now, so that a failure is a sentence the pane says while its
+  // dialog is still up; the window is made from a posted message, after any
+  // dialog has closed -- a child made under a modal box cannot take the focus.
+  // Empty when the file is on its way.
+  std::wstring OpenFile(const std::wstring& path, size_t line);
+  void ShowPendingFile();
   // Numbers the sessions that share a folder, so that their titles differ.
   // After every open and close: closing the second of three makes the third
   // the second.
@@ -126,6 +142,14 @@ class MainWindow : public win::Window {
   // the active one.
   StatusBar status_;
   std::vector<std::unique_ptr<SessionWindow>> sessions_;
+  std::vector<std::unique_ptr<FileWindow>> files_;
+  // The file OpenFile has read and the posted message will show.
+  struct PendingFile {
+    std::wstring path;
+    std::wstring text;
+    size_t line = 0;
+  };
+  std::optional<PendingFile> pendingFile_;
 };
 
 }  // namespace ui

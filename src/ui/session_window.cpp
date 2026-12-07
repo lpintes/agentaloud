@@ -1,52 +1,18 @@
 #include "ui/session_window.h"
 
-#include <oleacc.h>
-
 #include <string>
 
 #include "app_name.h"
 #include "i18n/i18n.h"
 #include "model/background.h"
+#include "ui/annotate.h"
 #include "win/paths.h"
 
 namespace ui {
-namespace {
 
-// The two properties Annotate puts on the child's client area.
-const MSAAPROPID kAnnotated[] = {PROPID_ACC_ROLE, PROPID_ACC_NAME};
-
-IAccPropServices* PropServices() {
-  IAccPropServices* services = nullptr;
-  CoCreateInstance(CLSID_AccPropServices, nullptr, CLSCTX_INPROC_SERVER,
-                   IID_IAccPropServices, reinterpret_cast<void**>(&services));
-  return services;
-}
-
-}  // namespace
-
+// The folder, so that switching sessions says which one it came to.
 void SessionWindow::Annotate(const std::wstring& name) {
-  // NVDA says the containers the focus has entered, when they are worth
-  // saying: a grouping with a name is, a plain window's client area is not
-  // (NVDAObjects presentationType).  So the client area of each session is
-  // made a grouping named after its folder, and Ctrl+Tab is heard as the
-  // folder and then the box -- where before it was the box alone, the same
-  // for every session (2026-10-07, from use).
-  //
-  // Dynamic annotation and not an IAccessible of our own: two properties on
-  // the proxy Windows already gives the window, and everything else about it
-  // stays as it was.
-  IAccPropServices* services = PropServices();
-  if (services == nullptr) return;
-  // Zeroed rather than VariantInit, which is the same thing and would pull
-  // in oleaut32 for one call.
-  VARIANT role = {};
-  role.vt = VT_I4;
-  role.lVal = ROLE_SYSTEM_GROUPING;
-  services->SetHwndProp(hwnd_, OBJID_CLIENT, CHILDID_SELF, PROPID_ACC_ROLE,
-                        role);
-  services->SetHwndPropStr(hwnd_, OBJID_CLIENT, CHILDID_SELF, PROPID_ACC_NAME,
-                           name.c_str());
-  services->Release();
+  AnnotateGrouping(hwnd_, name);
 }
 
 bool SessionWindow::Open(HWND mdiClient, HINSTANCE instance, StatusBar* bar,
@@ -225,13 +191,7 @@ LRESULT SessionWindow::HandleMessage(UINT message, WPARAM wParam,
       return 0;
 
     case WM_NCDESTROY:
-      // Annotations are kept by handle, and a handle is reused.
-      if (IAccPropServices* services = PropServices()) {
-        services->ClearHwndProps(hwnd_, OBJID_CLIENT, CHILDID_SELF,
-                                 const_cast<MSAAPROPID*>(kAnnotated),
-                                 ARRAYSIZE(kAnnotated));
-        services->Release();
-      }
+      ClearAnnotation(hwnd_);
       break;
 
     default:

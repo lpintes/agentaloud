@@ -47,6 +47,14 @@ bool WriteFileBytes(const std::wstring& path, const std::string& bytes,
 // True when the folder is there afterwards, made now or before.
 bool CreateFolders(const std::wstring& path);
 
+// `path` as an absolute path with "." and ".." gone, relative ones taken from
+// `base` (a folder).  Backslashes throughout.  Empty when Windows will not
+// make one of it.
+std::wstring AbsolutePath(const std::wstring& base, const std::wstring& path);
+
+// True for a file that is there, false for a folder or nothing.
+bool IsFile(const std::wstring& path);
+
 }  // namespace win
 
 #endif

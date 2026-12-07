@@ -45,6 +45,7 @@
 #include "model/background.h"
 #include "model/bookmarks.h"
 #include "model/history.h"
+#include "model/file_refs.h"
 #include "model/links.h"
 #include "model/code.h"
 #include "model/transcript.h"
@@ -1220,6 +1221,80 @@ void TestLinksInText() {
   CHECK(titled[2].title.empty());
   CHECK(titled[3].title.empty());
   CHECK(model::FindLinks(L"https://a.org")[0].title.empty());
+}
+
+void TestFileRefsInText() {
+  TEST("file refs: cesty v texte a cislo riadku (lkk.7.10)");
+  auto only = [](const std::wstring& text) {
+    const std::vector<model::FileRef> refs = model::FindFileRefs(text);
+    return refs.size() == 1 ? model::FileRefLabel(refs[0])
+                            : std::wstring(L"<" + std::to_wstring(refs.size()) +
+                                           L">");
+  };
+  // Relativna, absolutna, oba oddelovace, ./ a ../.
+  CHECK(only(L"Uprav src/ui/x.cpp.") == L"src/ui/x.cpp");
+  CHECK(only(L"pozri src\\ui\\x.cpp") == L"src\\ui\\x.cpp");
+  CHECK(only(L"C:\\vcs\\a.txt") == L"C:\\vcs\\a.txt");
+  CHECK(only(L"c:/vcs/a") == L"c:/vcs/a");
+  CHECK(only(L"./run ../up/b") == L"<2>");
+  // Riadok, riadok aj stlpec, dvojbodka za tym (ako gcc).
+  CHECK(only(L"src/x.cpp:42") == L"src/x.cpp:42");
+  CHECK(only(L"src/x.cpp:42:7: error") == L"src/x.cpp:42");
+  CHECK(only(L"Makefile.am:3.") == L"Makefile.am:3");
+  // Meno bez lomky len s priponou, ktora ma pismeno.
+  CHECK(only(L"subor x.cpp a .gitignore") == L"<2>");
+  CHECK(model::FindFileRefs(L"verzia 3.14 a ... alebo slovo").empty());
+  // Markdown, zatvorky, backticky, JSON s dvojitymi spatnymi lomkami.
+  CHECK(only(L"`src/x.cpp`") == L"src/x.cpp");
+  CHECK(only(L"**src/x.cpp**") == L"src/x.cpp");
+  CHECK(only(L"(pozri src/x.cpp)") == L"src/x.cpp");
+  CHECK(only(L"{\"file_path\":\"C:\\\\vcs\\\\a.cpp\"}") == L"C:\\vcs\\a.cpp");
+  CHECK(only(L"--file=src/x.cpp") == L"src/x.cpp");
+  // Git Bash.
+  CHECK(only(L"/c/vcs/a.cpp:9") == L"C:/vcs/a.cpp:9");
+  // Dvojbodka mimo disku, adresy a ine schemy cesty nie su.
+  CHECK(model::FindFileRefs(L"Note:x/y").empty());
+  CHECK(model::FindFileRefs(L"https://x.org/src/a.cpp").empty());
+  CHECK(model::FindFileRefs(L"file:///c:/x.txt ftp://h/a.txt").empty());
+
+  // Kurzor: prvy znak plati, cislo riadku tiez, znak za koncom nie.
+  const std::wstring text = L"a src/x.cpp:42 b";
+  CHECK(!model::FileRefAt(text, 1).has_value());
+  CHECK(model::FileRefAt(text, 2)->path == L"src/x.cpp");
+  CHECK_EQ(model::FileRefAt(text, 13)->line, size_t{42});
+  CHECK(!model::FileRefAt(text, 14).has_value());
+
+  // Ta ista cesta s inym riadkom je iny ciel, s tym istym nie.
+  const std::vector<model::FileRef> distinct =
+      model::DistinctFileRefs(L"a.cpp:1 a.cpp:2 a.cpp:1 a.cpp");
+  CHECK_EQ(distinct.size(), size_t{3});
+
+  // Adresa a cesta na jednom riadku: kazda pod svojim kurzorom (Alt+Enter
+  // skusa adresu prva, cesta ju nesmie prekryt).
+  const std::wstring both = L"https://x.org/a.cpp src/b.cpp";
+  CHECK(model::LinkAt(both, 3).has_value());
+  CHECK(!model::FileRefAt(both, 3).has_value());
+  CHECK(model::FileRefAt(both, 22)->path == L"src/b.cpp");
+  CHECK(!model::LinkAt(both, 22).has_value());
+}
+
+void TestDecodeTextFile() {
+  TEST("file refs: subor ako text a posun riadku (lkk.7.10)");
+  std::wstring text;
+  CHECK(model::DecodeTextFile("\xEF\xBB\xBF" "a\r\nb\rc\xC4\x8D", &text));
+  CHECK(text == L"a\nb\nc\x010D");
+  CHECK(model::DecodeTextFile(std::string("\xFF\xFE" "a\0\r\0\n\0", 8), &text));
+  CHECK(text == L"a\n");
+  CHECK(!model::DecodeTextFile(std::string("MZ\0\0", 4), &text));
+  CHECK(model::DecodeTextFile("", &text));
+  CHECK(text.empty());
+
+  const std::wstring lines = L"prvy\ndruhy\ntreti";
+  CHECK_EQ(model::LineOffset(lines, 0), size_t{0});
+  CHECK_EQ(model::LineOffset(lines, 1), size_t{0});
+  CHECK_EQ(model::LineOffset(lines, 2), size_t{5});
+  CHECK_EQ(model::LineOffset(lines, 3), size_t{11});
+  CHECK_EQ(model::LineOffset(lines, 99), size_t{11});
 }
 
 void TestCodeInText() {
@@ -7278,6 +7353,8 @@ int main(int argc, char** argv) {
   TestFindSearchesCollapsedBlocks();
   TestNextLinkSkipsFoldedText();
   TestLinksInText();
+  TestFileRefsInText();
+  TestDecodeTextFile();
   TestCodeInText();
   TestCodeInTranscript();
   TestRateLimitParsing();

@@ -20,6 +20,7 @@
 #include <windows.h>
 
 #include <array>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -134,10 +135,16 @@ class SessionPane {
   void ToggleBlockAtCaret();
 
   // Alt+Enter in the transcript (claude-gui-lkk.74): the link under the
-  // caret, else the list of the block's links, else a sentence saying there
-  // are none.  A path under the caret is claude-gui-lkk.7.10's, and goes in
-  // between the first two.
+  // caret, else a file under it (claude-gui-lkk.7.10), else the list of the
+  // block's links and files, else a sentence saying there are none.
   void OpenAtCaret();
+
+  // Who shows a file: the host, which the pane does not know (invariant 24).
+  // Given an absolute path to a file that is there and a line (0 = none);
+  // returns empty when the file is on its way, else the sentence to say.
+  using FileOpener =
+      std::function<std::wstring(const std::wstring& path, size_t line)>;
+  void SetFileOpener(FileOpener opener) { fileOpener_ = std::move(opener); }
 
   // L and Shift+L (claude-gui-lkk.101): the caret onto the next or previous
   // web address on screen, so that Alt+Enter opens it.  Collapsed blocks are
@@ -257,6 +264,11 @@ class SessionPane {
   void OnDpiChanged();
 
  private:
+  // A path from the transcript as an absolute one, relative ones from the
+  // session's folder; empty when no file is there.
+  std::wstring ExistingFile(const std::wstring& path) const;
+  // Through fileOpener_; the sentence to say, or empty.
+  std::wstring ShowFile(const std::wstring& path, size_t line);
   // This window's dpi, 96 when there is no window yet to ask.
   UINT Dpi() const;
   // Builds the shell font for the current dpi and hands it to the controls.
@@ -502,6 +514,7 @@ class SessionPane {
   // than asked for when the dialog opens, because most of it comes off records
   // that have long gone past by then.
   SessionDetails details_;
+  FileOpener fileOpener_;
 
   // LAST, so that it is destroyed FIRST.  Its destructor waits out the turn
   // and stops the reader thread, and that thread writes into queue_ and sends

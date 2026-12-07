@@ -11,6 +11,7 @@
 #include "i18n/i18n.h"
 #include "model/background.h"
 #include "model/code.h"
+#include "model/file_refs.h"
 #include "model/history.h"
 #include "model/links.h"
 #include "model/utf.h"
@@ -1527,17 +1528,63 @@ void SessionPane::OpenAtCaret() {
     }
     return;
   }
+  // Only a file that is there: the model finds "and/or" too, and a word in
+  // prose under the caret is the reader asking for the list, not for a file.
+  if (const std::optional<model::FileRef> ref =
+          model::FileRefAt(model_.Text(), caret)) {
+    const std::wstring path = ExistingFile(ref->path);
+    if (!path.empty()) {
+      const std::wstring failure = ShowFile(path, ref->line);
+      if (!failure.empty()) Announce(failure);
+      return;
+    }
+  }
   const std::optional<size_t> index = model_.BlockAt(caret);
   // The list is of the whole block, folded part included: the address worth
   // opening is usually in the tool output a collapsed block hides.
-  std::vector<model::Link> links;
-  if (index.has_value()) links = model::DistinctLinks(model_.ExpandedText(*index));
-  if (links.empty()) {
+  std::vector<OpenTarget> targets;
+  if (index.has_value()) {
+    const std::wstring text = model_.ExpandedText(*index);
+    for (const model::Link& link : model::DistinctLinks(text)) {
+      targets.push_back({LinkRow(link), [url = link.url] {
+                           return ui::OpenLink(url)
+                                      ? std::wstring()
+                                      : std::wstring(
+                                            i18n::Text(Str::kLinkOpenFailed));
+                         }});
+    }
+    // After the links, as the key tries them; each file and line once, by
+    // where it is and not by how it was written.
+    std::vector<std::pair<std::wstring, size_t>> seen;
+    for (const model::FileRef& file : model::DistinctFileRefs(text)) {
+      const std::wstring path = ExistingFile(file.path);
+      if (path.empty()) continue;
+      const std::pair<std::wstring, size_t> where{win::FolderKey(path),
+                                                  file.line};
+      if (std::find(seen.begin(), seen.end(), where) != seen.end()) continue;
+      seen.push_back(where);
+      targets.push_back(
+          {i18n::Format(Str::kFileRow, {model::FileRefLabel(file)}),
+           [this, path, line = file.line] { return ShowFile(path, line); }});
+    }
+  }
+  if (targets.empty()) {
     Announce(i18n::Text(Str::kNothingToOpen));
     return;
   }
-  ShowLinks(host_, std::move(links),
+  ShowLinks(host_, std::move(targets),
             [this](const std::wstring& text) { Announce(text); });
+}
+
+std::wstring SessionPane::ExistingFile(const std::wstring& path) const {
+  // Relative to the folder the agent works in, which is where it meant.
+  const std::wstring full = win::AbsolutePath(details_.project, path);
+  return !full.empty() && win::IsFile(full) ? full : std::wstring();
+}
+
+std::wstring SessionPane::ShowFile(const std::wstring& path, size_t line) {
+  if (!fileOpener_) return i18n::Format(Str::kFileReadFailed, {path});
+  return fileOpener_(path, line);
 }
 
 void SessionPane::SetStatus(std::wstring text) {

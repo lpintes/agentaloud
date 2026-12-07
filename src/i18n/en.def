@@ -182,9 +182,14 @@ S(kBackgroundUnsupported, L"this agent cannot move work to the background")
 S(kTasksNone, L"nothing runs in the background")
 S(kTaskAgent, L"agent: {0}")
 S(kTaskShell, L"command: {0}")
-S(kNothingToOpen, L"there is no link in this block")
+S(kNothingToOpen, L"there is no link or file in this block")
 S(kLinkOpenFailed, L"the link could not be opened")
 S(kLinkRow, L"{0}: {1}")
+S(kFileRow, L"file: {0}")
+S(kFileReadFailed, L"the file {0} could not be read")
+S(kFileTooBig, L"the file {0} is too big to show")
+S(kFileNotText, L"the file {0} is not text")
+S(kSayFileWindow, L"this window shows a file, not a session; Esc or Ctrl+F4 closes it")
 S(kStoppingTask, L"stopping {0}")
 S(kTaskStopped, L"stopped: {0}")
 S(kCloseSessionTasks, L"{0}. Close the session and stop all of it?")
@@ -257,7 +262,8 @@ S(kKeysMoving,
   L"Shift means backwards. These eight letters work only in the transcript.\n"
   L"Ctrl+Shift+T, R, P, A, K, E, B — the same forwards, from the Prompt field too.\n"
   L"Enter — collapses or expands the block under the cursor. Only in the transcript.\n"
-  L"Alt+Enter — opens the link under the cursor in the browser, otherwise offers the links in the block. Only in the transcript.\n"
+  L"Alt+Enter — opens the link under the cursor in the browser, or the file under the cursor in a window of its own, on the line after a colon (src/x.cpp:42); otherwise offers the links and files in the block. Only in the transcript.\n"
+  L"Esc — in a file window, closes it. Ctrl+Tab goes through files and sessions alike.\n"
   L"Ctrl+C — copies the selected text. The transcript field does that itself.\n"
   L"\n"
   L"Bookmarks, from either field:\n"
@@ -402,8 +408,8 @@ S(kDlgFindOk, L"&Find")
 S(kDlgTasksCaption, L"background tasks")
 S(kDlgTasksList, L"&Tasks:")
 S(kDlgTasksStop, L"&Stop")
-S(kDlgLinksCaption, L"links in the block")
-S(kDlgLinksList, L"Lin&ks:")
+S(kDlgLinksCaption, L"links and files in the block")
+S(kDlgLinksList, L"Lin&ks and files:")
 S(kDlgLinksOpen, L"&Open")
 S(kDlgPlanCaption, L"plan approval")
 S(kDlgPlanText, L"&Plan:")

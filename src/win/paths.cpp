@@ -102,4 +102,35 @@ bool CreateFolders(const std::wstring& path) {
          result == ERROR_FILE_EXISTS;
 }
 
+std::wstring AbsolutePath(const std::wstring& base, const std::wstring& path) {
+  if (path.empty()) return {};
+  std::wstring joined = path;
+  const bool drive = path.size() >= 3 && path[1] == L':' &&
+                     (path[2] == L'\\' || path[2] == L'/');
+  const bool rooted = path[0] == L'\\' || path[0] == L'/';
+  // A rooted path without a drive is on the base's drive, as cmd reads it.
+  if (!drive && !rooted) {
+    joined = base + L"\\" + path;
+  } else if (rooted && base.size() >= 2 && base[1] == L':') {
+    joined = base.substr(0, 2) + path;
+  }
+  for (wchar_t& c : joined) {
+    if (c == L'/') c = L'\\';
+  }
+  const DWORD needed = GetFullPathNameW(joined.c_str(), 0, nullptr, nullptr);
+  if (needed == 0) return {};
+  std::wstring full(needed, L'\0');
+  const DWORD written =
+      GetFullPathNameW(joined.c_str(), needed, full.data(), nullptr);
+  if (written == 0 || written >= needed) return {};
+  full.resize(written);
+  return full;
+}
+
+bool IsFile(const std::wstring& path) {
+  const DWORD attributes = GetFileAttributesW(path.c_str());
+  return attributes != INVALID_FILE_ATTRIBUTES &&
+         (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0;
+}
+
 }  // namespace win

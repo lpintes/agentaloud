@@ -6,7 +6,9 @@
 #include "app_name.h"
 #include "i18n/i18n.h"
 #include "model/background.h"
+#include "model/file_refs.h"
 #include "model/utf.h"
+#include "win/paths.h"
 #include "session_names.h"
 #include "ui/about_dialog.h"
 
@@ -33,6 +35,11 @@ constexpr UINT kFirstChild = 50000;
 // A session window has gone and its object can be dropped.  Posted by the
 // child from WM_DESTROY -- it is still inside its own window procedure then.
 constexpr UINT kMsgReap = WM_APP + 20;
+constexpr UINT kMsgOpenFile = WM_APP + 21;
+
+// A file this big is not something to read in a window line by line, and
+// reading it whole into one would stall the frame.
+constexpr size_t kMaxFileBytes = 32u * 1024 * 1024;
 
 HMENU BuildMenu(HMENU* windowMenu) {
   using i18n::Str;
@@ -164,8 +171,51 @@ bool MainWindow::OpenSession(std::unique_ptr<agent::Backend> backend,
           [this] { PostMessageW(hwnd_, kMsgReap, 0, 0); }, failure)) {
     return false;
   }
+  session->pane()->SetFileOpener(
+      [this](const std::wstring& path, size_t line) {
+        return OpenFile(path, line);
+      });
   Renumber();
   return true;
+}
+
+std::wstring MainWindow::OpenFile(const std::wstring& path, size_t line) {
+  std::string bytes;
+  if (!win::ReadFileBytes(path, &bytes)) {
+    return i18n::Format(i18n::Str::kFileReadFailed, {path});
+  }
+  if (bytes.size() > kMaxFileBytes) {
+    return i18n::Format(i18n::Str::kFileTooBig, {path});
+  }
+  PendingFile pending{path, {}, line};
+  if (!model::DecodeTextFile(bytes, &pending.text)) {
+    return i18n::Format(i18n::Str::kFileNotText, {path});
+  }
+  pendingFile_ = std::move(pending);
+  PostMessageW(hwnd_, kMsgOpenFile, 0, 0);
+  return {};
+}
+
+void MainWindow::ShowPendingFile() {
+  if (!pendingFile_) return;
+  PendingFile pending = std::move(*pendingFile_);
+  pendingFile_.reset();
+  // One file, one window: asked for again it comes forward, on the new line.
+  const std::wstring key = win::FolderKey(pending.path);
+  for (const auto& file : files_) {
+    if (file->handle() != nullptr && file->key() == key) {
+      file->GoToLine(pending.line);
+      SendMessageW(client_, WM_MDIACTIVATE,
+                   reinterpret_cast<WPARAM>(file->handle()), 0);
+      return;
+    }
+  }
+  files_.push_back(std::make_unique<FileWindow>());
+  if (!files_.back()->Open(client_, instance_, &status_, pending.path,
+                           pending.text, pending.line,
+                           [this] { PostMessageW(hwnd_, kMsgReap, 0, 0); })) {
+    Announce(i18n::Format(i18n::Str::kFileReadFailed, {pending.path}));
+  }
 }
 
 void MainWindow::Renumber() {
@@ -232,11 +282,29 @@ SessionWindow* MainWindow::Active() const {
   return nullptr;
 }
 
+HWND MainWindow::ActiveChild() const {
+  if (!client_) return nullptr;
+  const HWND active =
+      reinterpret_cast<HWND>(SendMessageW(client_, WM_MDIGETACTIVE, 0, 0));
+  if (Active() != nullptr) return active;
+  for (const auto& file : files_) {
+    if (file->handle() == active && active != nullptr) return active;
+  }
+  return nullptr;
+}
+
+std::wstring MainWindow::NoSessionText() const {
+  return i18n::Text(ActiveChild() != nullptr ? i18n::Str::kSayFileWindow
+                                             : i18n::Str::kSayNoSession);
+}
+
 void MainWindow::StepSession(bool backwards) {
-  SessionWindow* active = Active();
-  const size_t open = std::count_if(
-      sessions_.begin(), sessions_.end(),
-      [](const auto& session) { return session->pane() != nullptr; });
+  const HWND active = ActiveChild();
+  const size_t open =
+      std::count_if(sessions_.begin(), sessions_.end(),
+                    [](const auto& session) { return session->pane() != nullptr; }) +
+      std::count_if(files_.begin(), files_.end(),
+                    [](const auto& file) { return file->handle() != nullptr; });
   // Said, not beeped: a key that does nothing has to say why (invariant 6),
   // and NVDA announces nothing when the focus does not move.
   if (active == nullptr) {
@@ -249,24 +317,25 @@ void MainWindow::StepSession(bool backwards) {
   }
   // The focus goes with the activation (SessionWindow's WM_SETFOCUS), and
   // NVDA reads the change: the frame's title with the folder in it, then the
-  // box the reader left in that session.
-  SendMessageW(client_, WM_MDINEXT, reinterpret_cast<WPARAM>(active->handle()),
+  // box the reader left in that session.  Files are in the round too: they
+  // are windows the reader opened, and the window menu lists them.
+  SendMessageW(client_, WM_MDINEXT, reinterpret_cast<WPARAM>(active),
                backwards ? 1 : 0);
 }
 
 void MainWindow::CloseSession() {
-  SessionWindow* active = Active();
+  const HWND active = ActiveChild();
   if (active == nullptr) {
     Announce(i18n::Text(i18n::Str::kSayNoSession));
     return;
   }
-  SendMessageW(active->handle(), WM_CLOSE, 0, 0);
+  SendMessageW(active, WM_CLOSE, 0, 0);
 }
 
 void MainWindow::ShowKeys() {
   SessionWindow* active = Active();
   if (active == nullptr) {
-    Announce(i18n::Text(i18n::Str::kSayNoSession));
+    Announce(NoSessionText());
     return;
   }
   active->pane()->ShowKeys();
@@ -275,7 +344,7 @@ void MainWindow::ShowKeys() {
 void MainWindow::SignIn() {
   SessionWindow* active = Active();
   if (active == nullptr) {
-    Announce(i18n::Text(i18n::Str::kSayNoSession));
+    Announce(NoSessionText());
     return;
   }
   active->pane()->SignIn();
@@ -284,7 +353,7 @@ void MainWindow::SignIn() {
 void MainWindow::SaveTranscript() {
   SessionWindow* active = Active();
   if (active == nullptr) {
-    Announce(i18n::Text(i18n::Str::kSayNoSession));
+    Announce(NoSessionText());
     return;
   }
   active->pane()->SaveTranscript();
@@ -293,7 +362,7 @@ void MainWindow::SaveTranscript() {
 void MainWindow::ChooseModel() {
   SessionWindow* active = Active();
   if (active == nullptr) {
-    Announce(i18n::Text(i18n::Str::kSayNoSession));
+    Announce(NoSessionText());
     return;
   }
   active->pane()->ChooseModel();
@@ -302,10 +371,14 @@ void MainWindow::ChooseModel() {
 void MainWindow::Reap() {
   std::erase_if(sessions_,
                 [](const auto& session) { return session->handle() == nullptr; });
+  std::erase_if(files_,
+                [](const auto& file) { return file->handle() == nullptr; });
   if (!sessions_.empty()) {
     Renumber();
     return;
   }
+  // A file left open keeps its own title and bar.
+  if (!files_.empty()) return;
   // The last session's facts would otherwise stay in the bar and be read on
   // NVDA+End as if it were still running.
   for (int field = 0; field < StatusBar::kFieldCount; ++field) {
@@ -414,6 +487,9 @@ LRESULT MainWindow::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
       for (const auto& session : sessions_) {
         if (session->pane()) session->pane()->OnDpiChanged();
       }
+      for (const auto& file : files_) {
+        if (file->handle()) file->OnDpiChanged();
+      }
       const RECT* suggested = reinterpret_cast<const RECT*>(lParam);
       SetWindowPos(hwnd_, nullptr, suggested->left, suggested->top,
                    suggested->right - suggested->left,
@@ -448,12 +524,16 @@ LRESULT MainWindow::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
       //
       // Not while a modal box is up: see WM_ACTIVATE above.
       if (IsWindowEnabled(hwnd_)) {
-        if (SessionWindow* active = Active()) SetFocus(active->handle());
+        if (const HWND active = ActiveChild()) SetFocus(active);
       }
       return 0;
 
     case kMsgReap:
       Reap();
+      return 0;
+
+    case kMsgOpenFile:
+      ShowPendingFile();
       return 0;
 
     case WM_CLOSE: {

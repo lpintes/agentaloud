@@ -184,9 +184,14 @@ S(kBackgroundUnsupported, L"tento agent nevie presunúť prácu do pozadia")
 S(kTasksNone, L"na pozadí nič nebeží")
 S(kTaskAgent, L"agent: {0}")
 S(kTaskShell, L"príkaz: {0}")
-S(kNothingToOpen, L"v tomto bloku nie je žiadny odkaz")
+S(kNothingToOpen, L"v tomto bloku nie je žiadny odkaz ani súbor")
 S(kLinkOpenFailed, L"odkaz sa nepodarilo otvoriť")
 S(kLinkRow, L"{0}: {1}")
+S(kFileRow, L"súbor: {0}")
+S(kFileReadFailed, L"súbor {0} sa nepodarilo prečítať")
+S(kFileTooBig, L"súbor {0} je príliš veľký na zobrazenie")
+S(kFileNotText, L"súbor {0} nie je text")
+S(kSayFileWindow, L"toto okno ukazuje súbor, nie session; Esc alebo Ctrl+F4 ho zavrie")
 S(kStoppingTask, L"zastavujem {0}")
 S(kTaskStopped, L"zastavené: {0}")
 S(kCloseSessionTasks, L"{0}. Zavrieť session a všetko zastaviť?")
@@ -258,7 +263,8 @@ S(kKeysMoving,
   L"Shift znamená dozadu. Týchto osem písmen platí len v prepise.\n"
   L"Ctrl+Shift+T, R, P, A, K, E, B — to isté dopredu, aj z poľa Prompt.\n"
   L"Enter — zbalí alebo rozbalí blok pod kurzorom. Len v prepise.\n"
-  L"Alt+Enter — otvorí v prehliadači odkaz pod kurzorom, inak ponúkne zoznam odkazov v bloku. Len v prepise.\n"
+  L"Alt+Enter — otvorí v prehliadači odkaz pod kurzorom, alebo súbor pod kurzorom vo vlastnom okne, na riadku za dvojbodkou (src/x.cpp:42); inak ponúkne zoznam odkazov a súborov v bloku. Len v prepise.\n"
+  L"Esc — v okne so súborom ho zavrie. Ctrl+Tab prechádza súbormi aj sessions.\n"
   L"Ctrl+C — skopíruje označený text. Robí to samotné pole prepisu.\n"
   L"\n"
   L"Záložky, z oboch polí:\n"
@@ -404,8 +410,8 @@ S(kDlgFindOk, L"&Nájsť")
 S(kDlgTasksCaption, L"úlohy na pozadí")
 S(kDlgTasksList, L"&Úlohy:")
 S(kDlgTasksStop, L"Z&astaviť")
-S(kDlgLinksCaption, L"odkazy v bloku")
-S(kDlgLinksList, L"&Odkazy:")
+S(kDlgLinksCaption, L"odkazy a súbory v bloku")
+S(kDlgLinksList, L"&Odkazy a súbory:")
 S(kDlgLinksOpen, L"O&tvoriť")
 S(kDlgPlanCaption, L"schválenie plánu")
 S(kDlgPlanText, L"P&lán:")

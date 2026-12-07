@@ -416,7 +416,11 @@ jeho plné znenie.** Nový invariant alebo zmenu píš do oboch súborov.
     dialógu Nová session (zisťuje sa mimo vlákna okna); už otvorený rozhovor
     sa nespúšťa, prepne sa do jeho okna. Predvyplnenie z aktívnej session.
     Dve v tom istom priečinku dostanú číslo (`app::SessionOrdinals`,
-    `Renumber`).
+    `Renumber`). Nie každé MDI okno je session: súbor z Alt+Enter je
+    `ui::FileWindow` (`files_`). `Active()` = len session; Ctrl+Tab, Ctrl+F4
+    a fokus cez `ActiveChild()`; klávesa session v súbore povie
+    `kSayFileWindow`. Súbor sa prečíta hneď, okno vznikne až z
+    `kMsgOpenFile` (pod modálom by nedostalo fokus). Nikdy `ShellExecute`.
 25. **Proces CLI, ktorý skončil sám, je blok `SessionEnded` so stderr ako
     obsahom** (`win::Process` číta stderr vlastným vláknom, hlava + chvost).
     Nie po vlastnom `Stop()` (`stopping_`). Stavový riadok „agent nebeží".
