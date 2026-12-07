@@ -48,6 +48,7 @@
 #include "model/file_refs.h"
 #include "model/links.h"
 #include "model/code.h"
+#include "model/tables.h"
 #include "model/transcript.h"
 #include "model/utf.h"
 #include "proto/claude/ask.h"
@@ -1381,6 +1382,130 @@ void TestCodeInTranscript() {
   CHECK(transcript.Text().substr(spans[0].start, spans[0].length) ==
         L"```\nmake\n```");
   CHECK(transcript.Text().substr(spans[1].start, spans[1].length) == L"`ls`");
+}
+
+// Riadky: hlavicka 9..23, oddelovac 24..33, "| Ana | 30 |" 34..46,
+// "| Bob |" 47..54, potom proza.
+const wchar_t kTableText[] =
+    L"Prehlad:\n| Meno | Vek |\n|---|:-:|\n| Ana | 30 |\n| Bob |\nkoniec";
+
+void TestTablesInText() {
+  TEST("tables: tabulky markdownu v texte (lkk.103)");
+  const std::wstring text = kTableText;
+  const std::vector<model::Table> tables = model::FindTables(text);
+  CHECK_EQ(tables.size(), size_t{1});
+  const model::Table& table = tables[0];
+  CHECK_EQ(table.start, size_t{9});
+  CHECK_EQ(table.end, size_t{54});
+  // Oddelovac nie je riadok tabulky.
+  CHECK_EQ(table.rows.size(), size_t{3});
+  CHECK(table.rows[0].cells[0].text == L"Meno");
+  CHECK_EQ(table.rows[0].cells[0].start, size_t{11});
+  CHECK(table.rows[0].cells[1].text == L"Vek");
+  CHECK(table.rows[1].cells[1].text == L"30");
+  // Kratky riadok sa doplni prazdnou bunkou tam, kde riadok prestane hovorit.
+  CHECK_EQ(table.rows[2].cells.size(), size_t{2});
+  CHECK(table.rows[2].cells[1].text.empty());
+  CHECK_EQ(table.rows[2].cells[1].start, size_t{54});
+
+  auto at = [&](size_t offset) {
+    const auto cell = model::CellAt(tables, offset);
+    if (!cell) return std::wstring(L"<nic>");
+    return std::to_wstring(cell->row) + L"," + std::to_wstring(cell->column);
+  };
+  CHECK(at(5) == L"<nic>");
+  CHECK(at(9) == L"0,0");   // uvodna rura
+  CHECK(at(16) == L"0,0");  // zatvaracia rura patri bunke
+  CHECK(at(17) == L"0,1");
+  CHECK(at(23) == L"0,1");  // koniec riadku
+  CHECK(at(30) == L"0,1");  // oddelovac je hlavicka, stlpec podla pomlciek
+  CHECK(at(36) == L"1,0");
+  CHECK(at(54) == L"2,1");
+  CHECK(at(56) == L"<nic>");
+
+  auto shape = [](const std::wstring& source) {
+    std::vector<std::vector<std::wstring>> rows;
+    for (const model::Table& t : model::FindTables(source)) {
+      for (const model::TableRow& row : t.rows) {
+        std::vector<std::wstring> cells;
+        for (const model::TableCell& cell : row.cells) {
+          cells.push_back(cell.text);
+        }
+        rows.push_back(cells);
+      }
+    }
+    return rows;
+  };
+  using Rows = std::vector<std::vector<std::wstring>>;
+  // Rury na krajoch su volitelne.
+  CHECK(shape(L"a | b\n--- | ---\n1 | 2") ==
+        (Rows{{L"a", L"b"}, {L"1", L"2"}}));
+  // Escapovana rura je text bunky.
+  CHECK(shape(L"| x |\n|---|\n| a \\| b |") == (Rows{{L"x"}, {L"a | b"}}));
+  // Dlhy riadok strati, co sa nezmesti.
+  CHECK(shape(L"|a|b|\n|-|-|\n|1|2|3|") == (Rows{{L"a", L"b"}, {L"1", L"2"}}));
+  // Tabulka konci riadkom bez rury.
+  CHECK(shape(L"|a|\n|-|\n|1|\nproza\n|2|") == (Rows{{L"a"}, {L"1"}}));
+  // V ohradenom bloku nie je tabulka nikdy.
+  CHECK(shape(L"```\n| a | b |\n|---|---|\n```").empty());
+  // Oddelovac s inym poctom buniek, alebo bez rury (to je ciara), nie je.
+  CHECK(shape(L"| a | b |\n|---|\n").empty());
+  CHECK(shape(L"a | b\n---").empty());
+  CHECK(shape(L"| a |\n| b |").empty());
+}
+
+void TestTableMoves() {
+  TEST("tables: pohyb po bunkach ako v NVDA");
+  const std::vector<model::Table> tables = model::FindTables(kTableText);
+  using M = model::TableMove;
+  auto move = [&](size_t row, size_t column, M how) {
+    const auto to = model::MoveInTable(tables, {0, row, column}, how);
+    if (!to) return std::wstring(L"okraj");
+    return std::to_wstring(to->row) + L"," + std::to_wstring(to->column);
+  };
+  CHECK(move(0, 0, M::Right) == L"0,1");
+  CHECK(move(0, 1, M::Right) == L"okraj");
+  CHECK(move(0, 0, M::Left) == L"okraj");
+  CHECK(move(0, 1, M::Down) == L"1,1");
+  CHECK(move(2, 1, M::Down) == L"okraj");
+  CHECK(move(0, 0, M::Up) == L"okraj");
+  CHECK(move(1, 0, M::LastColumn) == L"1,1");
+  CHECK(move(1, 1, M::FirstColumn) == L"1,0");
+  CHECK(move(1, 1, M::LastRow) == L"2,1");
+  CHECK(move(1, 0, M::FirstRow) == L"0,0");
+  // Skok tam, kde kurzor uz je, je okraj, nie ta ista bunka znova.
+  CHECK(move(0, 1, M::FirstRow) == L"okraj");
+  CHECK(move(2, 1, M::LastColumn) == L"okraj");
+  CHECK(!model::MoveInTable(tables, {5, 0, 0}, M::Right).has_value());
+}
+
+void TestTablesInTranscript() {
+  TEST("tables: offsety v prepise a zbalene bloky");
+  model::Transcript transcript;
+  transcript.SetAgentName(L"Claude");
+  transcript.AppendUserPrompt(L"ako?");
+  transcript.Append(proto::TranslateRecord(proto::Json::parse(R"({
+    "type": "assistant",
+    "message": {"content": [
+      {"type": "text", "text": "| a | b |\n|---|---|\n| 1 | 2 |"},
+      {"type": "tool_use", "id": "toolu_1", "name": "Bash",
+       "input": {"command": "echo '| x |'; echo '|---|'"}}
+    ]}
+  })")));
+  const std::vector<model::Table> tables = model::FindTables(transcript);
+  // Hlavicka stoji za menom hovoriaceho, a predsa je to tabulka.  Zbalene
+  // volanie nastroja neponuka nic.
+  CHECK_EQ(tables.size(), size_t{1});
+  const std::wstring& text = transcript.Text();
+  CHECK(text.substr(tables[0].rows[0].cells[1].start, 1) == L"b");
+  CHECK(text.substr(tables[0].rows[1].cells[0].start, 1) == L"1");
+  const auto cell = model::CellAt(tables, tables[0].rows[1].cells[1].start);
+  CHECK(cell.has_value() && cell->row == 1 && cell->column == 1);
+  // Kurzor pred menom hovoriaceho (tam ho da A) je na riadku hlavicky.
+  const size_t line = text.rfind(L'\n', tables[0].rows[0].cells[0].start) + 1;
+  CHECK(line < tables[0].rows[0].cells[0].area);
+  const auto header = model::CellAt(tables, line);
+  CHECK(header.has_value() && header->row == 0 && header->column == 0);
 }
 
 void TestRateLimitParsing() {
@@ -7357,6 +7482,9 @@ int main(int argc, char** argv) {
   TestDecodeTextFile();
   TestCodeInText();
   TestCodeInTranscript();
+  TestTablesInText();
+  TestTableMoves();
+  TestTablesInTranscript();
   TestRateLimitParsing();
   TestUsageResponseParsing();
   TestResetToSayPicksShortestUnlessExhausted();

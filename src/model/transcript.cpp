@@ -1288,4 +1288,15 @@ bool Transcript::CheckInvariants(std::string* problem) const {
   return true;
 }
 
+std::optional<size_t> BodyOnScreen(const Transcript& transcript,
+                                   const Block& block) {
+  if (block.collapsed || block.body.empty()) return std::nullopt;
+  if (block.length < block.body.size() + 1) return std::nullopt;
+  const size_t start = block.start + block.length - 1 - block.body.size();
+  if (transcript.Text().compare(start, block.body.size(), block.body) != 0) {
+    return std::nullopt;
+  }
+  return start;
+}
+
 }  // namespace model

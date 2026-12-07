@@ -148,20 +148,14 @@ std::vector<CodeSpan> FindCode(const std::wstring& text) {
 }
 
 std::vector<CodeSpan> FindCode(const Transcript& transcript) {
-  const std::wstring& text = transcript.Text();
   std::vector<CodeSpan> spans;
   for (const Block& block : transcript.blocks()) {
-    if (block.collapsed || block.body.empty()) continue;
-    // The body is the end of what Render drew, before the block's newline,
-    // whatever stands in front of it -- a speaker's name, an expanded tool's
-    // heading.  Checked rather than trusted: a one-line error draws its
-    // summary instead, and code found in a body that is not on screen would
-    // be copied from under some other text.
-    if (block.length < block.body.size() + 1) continue;
-    const size_t bodyStart = block.start + block.length - 1 - block.body.size();
-    if (text.compare(bodyStart, block.body.size(), block.body) != 0) continue;
+    // Code found in a body that is not on screen would be copied from under
+    // some other text.
+    const std::optional<size_t> bodyStart = BodyOnScreen(transcript, block);
+    if (!bodyStart.has_value()) continue;
     for (CodeSpan& span : FindCode(block.body)) {
-      span.start += bodyStart;
+      span.start += *bodyStart;
       spans.push_back(std::move(span));
     }
   }

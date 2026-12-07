@@ -142,6 +142,12 @@ jediného stlačenia u používateľa. Na overenie naostro stačí `--model haik
 Dialóg povolenia pritom nevyvolá hocijaký príkaz: `echo hello` CLI povolí
 samo ako read-only, `echo hello > hello.txt` už nie.
 
+`Send-LensChord -Alt` pridá Alt (Ctrl+Alt so šípkami, tabuľka, lkk.103) a
+`Get-LensCaret $prepis` povie offset kurzora (`EM_GETSEL`, do 65535 znakov) —
+tak sa overí, kam klávesa kurzor posunula. Offset počíta zlom riadku ako jeden
+znak, text z `WM_GETTEXT` má `\r\n`, takže ho pred porovnaním treba zmeniť
+na `\n`.
+
 Stavový riadok prečíta `Get-LensStatus <pid>`. `SB_GETTEXTW` systém cez
 hranicu procesu nemarshaluje, takže buffer leží v pamäti appky
 (`VirtualAllocEx`).

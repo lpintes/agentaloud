@@ -198,6 +198,21 @@ bool IsJumpChord(WPARAM key) {
          key == 'E' || key == 'B';
 }
 
+// Ctrl+Alt with an arrow, Home/End or PageUp/PageDown: NVDA's table keys.
+std::optional<model::TableMove> TableMoveFor(WPARAM key) {
+  switch (key) {
+    case VK_LEFT: return model::TableMove::Left;
+    case VK_RIGHT: return model::TableMove::Right;
+    case VK_UP: return model::TableMove::Up;
+    case VK_DOWN: return model::TableMove::Down;
+    case VK_HOME: return model::TableMove::FirstColumn;
+    case VK_END: return model::TableMove::LastColumn;
+    case VK_PRIOR: return model::TableMove::FirstRow;
+    case VK_NEXT: return model::TableMove::LastRow;
+    default: return std::nullopt;
+  }
+}
+
 // Ctrl+Shift+C, read as a key for the same reason as the jump chords: with
 // Ctrl down there is no character left in WM_CHAR to switch on.  Not plain
 // Ctrl+C -- in the transcript that is RichEdit's own "copy the selection", and
@@ -1518,6 +1533,63 @@ void SessionPane::GoToLink(bool backwards) {
   Announce(model_.LineAt(CaretOffset(transcript_)));
 }
 
+void SessionPane::MoveInTable(model::TableMove move) {
+  // Found again at every press: the transcript grows under the caret, and a
+  // table still streaming gains rows between two presses.
+  const std::vector<model::Table> tables = model::FindTables(model_);
+  const std::optional<model::CellPosition> from =
+      model::CellAt(tables, CaretOffset(transcript_));
+  if (!from.has_value()) {
+    Announce(i18n::Text(Str::kNotInTable));
+    return;
+  }
+  const std::optional<model::CellPosition> to =
+      model::MoveInTable(tables, *from, move);
+  if (!to.has_value()) {
+    Announce(i18n::Text(Str::kTableEdge));
+    return;
+  }
+  const model::Table& table = tables[to->table];
+  const model::TableCell& cell = table.rows[to->row].cells[to->column];
+  // anchor_ is left alone, as in GoToBlock: a move is the reader reading.
+  PutCaret(transcript_, cell.start);
+  const std::wstring content =
+      cell.text.empty() ? i18n::Text(Str::kEmptyCell) : cell.text;
+  // Numbered from one, the header being the first row, as NVDA counts.
+  if (to->column != from->column) {
+    const std::wstring& header = table.rows[0].cells[to->column].text;
+    const std::wstring number = std::to_wstring(to->column + 1);
+    // In the header row the header is the content; said once.
+    if (to->row == 0 || header.empty()) {
+      Announce(i18n::Format(Str::kTableColumn, {number, content}));
+    } else {
+      Announce(i18n::Format(Str::kTableColumnHeader, {header, number, content}));
+    }
+    return;
+  }
+  Announce(i18n::Format(Str::kTableRow,
+                        {std::to_wstring(to->row + 1), content}));
+}
+
+void SessionPane::LeaveContainer(bool toStart) {
+  const std::vector<model::Table> tables = model::FindTables(model_);
+  const std::optional<model::CellPosition> at =
+      model::CellAt(tables, CaretOffset(transcript_));
+  if (!at.has_value()) {
+    Announce(i18n::Text(Str::kNotInTable));
+    return;
+  }
+  const model::Table& table = tables[at->table];
+  // Past the end is the line after the table's last row: every block ends in
+  // a newline, so there is one.
+  const size_t target = toStart ? table.start : table.end + 1;
+  PutCaret(transcript_, std::min(target, model_.Text().size()));
+  // A table that ends the transcript leaves the caret on its last, empty
+  // line, and an empty sentence is silence (invariant 6).
+  const std::wstring line = model_.LineAt(CaretOffset(transcript_));
+  Announce(line.empty() ? i18n::Text(Str::kBlankLine) : line);
+}
+
 void SessionPane::OpenAtCaret() {
   const size_t caret = CaretOffset(transcript_);
   // What is on screen, so a collapsed block offers what its one line shows.
@@ -2537,6 +2609,25 @@ LRESULT CALLBACK SessionPane::TranscriptProc(HWND window, UINT message,
   }
   if (message == WM_KEYDOWN && wParam == VK_F3) {
     pane->FindNext(GetKeyState(VK_SHIFT) < 0);
+    return 0;
+  }
+  // Ctrl+Alt is AltGr on the Slovak layout, but these keys type nothing with
+  // it.  Taken as a key whichever message it comes as: with Ctrl held, Alt
+  // does not make it a system key, but nothing is lost by not relying on it.
+  if ((message == WM_KEYDOWN || message == WM_SYSKEYDOWN) &&
+      GetKeyState(VK_CONTROL) < 0 && GetKeyState(VK_MENU) < 0 &&
+      GetKeyState(VK_SHIFT) >= 0) {
+    if (const std::optional<model::TableMove> move = TableMoveFor(wParam)) {
+      pane->MoveInTable(*move);
+      return 0;
+    }
+  }
+  // Comma as a key and not as a character: Shift+comma is '?' on the Slovak
+  // layout and '<' on the US one.  The character it still produces reaches
+  // Navigate below, which takes it for none of its letters.
+  if (message == WM_KEYDOWN && wParam == VK_OEM_COMMA &&
+      GetKeyState(VK_CONTROL) >= 0 && GetKeyState(VK_MENU) >= 0) {
+    pane->LeaveContainer(GetKeyState(VK_SHIFT) < 0);
     return 0;
   }
   // The 0x06 Ctrl+F leaves behind, which a read-only box would answer with

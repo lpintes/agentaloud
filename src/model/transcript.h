@@ -341,6 +341,17 @@ class Transcript {
   agent::ConfigHome configHome_;
 };
 
+// Where the body of `block` starts in transcript.Text(), when the body is on
+// screen as it is.  The body is the end of what Render drew, before the
+// block's newline, whatever stands in front of it -- a speaker's name, an
+// expanded tool's heading.  Checked rather than trusted: a one-line error
+// draws its summary instead, and a collapsed block shows only its summary.
+// What is looked for in markdown (code, tables) is looked for in the body
+// and not in the buffer, so that a name in front of the first line does not
+// hide what that line starts with.
+std::optional<size_t> BodyOnScreen(const Transcript& transcript,
+                                   const Block& block);
+
 }  // namespace model
 
 #endif

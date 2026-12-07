@@ -30,6 +30,7 @@
 
 #include "agent/backend.h"
 #include "model/bookmarks.h"
+#include "model/tables.h"
 #include "model/transcript.h"
 #include "ui/session_details.h"
 #include "ui/speech.h"
@@ -150,6 +151,16 @@ class SessionPane {
   // web address on screen, so that Alt+Enter opens it.  Collapsed blocks are
   // passed over, not expanded.
   void GoToLink(bool backwards);
+
+  // Ctrl+Alt+arrows, Home/End, PageUp/PageDown (claude-gui-lkk.103): the
+  // caret onto a cell of the markdown table it is in, as NVDA's browse mode
+  // moves.  Says the cell, with the column's header and number when the
+  // column changed, the row's number when the row did; at the edge says so
+  // and leaves the caret where it was.
+  void MoveInTable(model::TableMove move);
+  // Comma and Shift+comma: past the end of the table the caret is in, or to
+  // its start -- NVDA's keys for leaving a container.
+  void LeaveContainer(bool toStart);
 
   // Esc, from either box.  Stops the turn in flight and writes a mark into
   // the transcript where it was stopped.  Says so out loud in both cases,

@@ -63,6 +63,10 @@ public class Lens {
   // two threads until it is undone, and the shell's own thread must not be
   // left sharing it.  Nothing goes to the foreground window.
   public static bool Chord(IntPtr control, int key, bool ctrl, bool shift) {
+    return Chord(control, key, ctrl, shift, false);
+  }
+  public static bool Chord(IntPtr control, int key, bool ctrl, bool shift,
+                           bool alt) {
     bool ok = false;
     System.Threading.Thread t = new System.Threading.Thread(() => {
       uint me = GetCurrentThreadId();
@@ -73,6 +77,7 @@ public class Lens {
       byte[] saved = (byte[])state.Clone();
       if (ctrl) { state[0x11] = 0x80; state[0xA2] = 0x80; }
       if (shift) { state[0x10] = 0x80; state[0xA0] = 0x80; }
+      if (alt) { state[0x12] = 0x80; state[0xA4] = 0x80; }
       ok = SetKeyboardState(state);
       PostMessageW(control, 0x0100, (IntPtr)key, IntPtr.Zero);  // WM_KEYDOWN
       // The message is handled on the target's thread; the state must still
@@ -152,9 +157,21 @@ function Send-LensKey([IntPtr]$Control, [int]$VirtualKey) {
 #
 #   Set-LensText $prompt 'Run echo hello > hello.txt with Bash.'
 #   Send-LensChord $prompt 0x0D -Ctrl
+#
+# -Alt posle stale WM_KEYDOWN, nie WM_SYSKEYDOWN: s Ctrl+Alt (tabulka,
+# lkk.103) to tak posiela aj system, samotny Alt+klavesa sa takto overit neda.
 function Send-LensChord([IntPtr]$Control, [int]$VirtualKey, [switch]$Ctrl,
-                        [switch]$Shift) {
-  return [Lens]::Chord($Control, $VirtualKey, $Ctrl.IsPresent, $Shift.IsPresent)
+                        [switch]$Shift, [switch]$Alt) {
+  return [Lens]::Chord($Control, $VirtualKey, $Ctrl.IsPresent, $Shift.IsPresent,
+                       $Alt.IsPresent)
+}
+
+# Kde stoji kurzor v poli prepisu: EM_GETSEL bez ukazovatelov vrati zaciatok
+# a koniec vyberu v navratovej hodnote, takze ide aj cez hranicu procesu
+# (len do 65535 znakov).
+function Get-LensCaret([IntPtr]$Control) {
+  $r = [int64][Lens]::SendMessageW($Control, 0x00B0, [IntPtr]::Zero, [IntPtr]::Zero)
+  return [int]($r -band 0xFFFF)
 }
 
 # Text do editacneho pola (WM_SETTEXT), napriklad prompt pred odoslanim.
