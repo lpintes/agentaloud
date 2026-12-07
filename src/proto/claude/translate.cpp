@@ -584,8 +584,6 @@ std::vector<agent::Event> Translator::Translate(const Json& record) {
       agent::RateLimitChanged out;
       if (limit.status == "rejected") {
         out.state = agent::LimitState::Exhausted;
-      } else if (limit.status == "allowed_warning") {
-        out.state = agent::LimitState::Warning;
       }
       if (limit.fiveHourUtilization >= 0) {
         out.windows.push_back(

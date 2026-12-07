@@ -2970,7 +2970,8 @@ void TestTranslatorModelAndTurn() {
                           : std::get_if<agent::RateLimitChanged>(&events[0]);
   CHECK(limit != nullptr);
   if (limit != nullptr) {
-    CHECK(limit->state == agent::LimitState::Warning);
+    // allowed_warning nie je stav: chodi uz pri ~75 % (claude-gui-1mh).
+    CHECK(limit->state == agent::LimitState::Ok);
     CHECK_EQ(limit->windows.size(), size_t{2});
     if (limit->windows.size() == 2) {
       CHECK_EQ(limit->windows[0].minutes, 300);

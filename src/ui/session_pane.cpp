@@ -1692,16 +1692,12 @@ std::wstring SessionPane::ShowRateLimit(const agent::RateLimitChanged& limit) {
                            {length(longer->minutes), when});
     }
   }
-  // The state, when there is one, is what names the field; otherwise the word
-  // "limit" does.  Both used to be put in front, so an exhausted limit read
+  // An exhausted limit names the field; otherwise the word "limit" does.
+  // Both used to be put in front, so an exhausted limit read
   // "limit limit vyčerpaný".
-  const wchar_t* state = limit.state == agent::LimitState::Exhausted
-                             ? i18n::Text(Str::kLimitExhausted)
-                         : limit.state == agent::LimitState::Warning
-                             ? i18n::Text(Str::kLimitWarning)
-                             : nullptr;
-  if (state != nullptr) {
-    text = text.empty() ? std::wstring(state) : state + (L", " + text);
+  if (limit.state == agent::LimitState::Exhausted) {
+    const std::wstring state = i18n::Text(Str::kLimitExhausted);
+    text = text.empty() ? state : state + L", " + text;
   } else if (!text.empty()) {
     text = i18n::Format(Str::kStatusLimit, {text});
   }

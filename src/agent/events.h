@@ -127,7 +127,10 @@ struct Usage {
   std::optional<double> listUsd;
 };
 
-enum class LimitState { Ok, Warning, Exhausted };
+// No "warning" state: Claude's allowed_warning comes from the server at about
+// 75 % of a window, which is not near the limit, and the percentages already
+// say how close it is (claude-gui-1mh).
+enum class LimitState { Ok, Exhausted };
 
 // One rate-limit window.  Named by its length rather than by the CLI's word
 // for it ("five_hour", "primary"), because the length is what is said aloud.

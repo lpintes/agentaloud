@@ -139,6 +139,11 @@ skript), ktoré `CreateProcessW` nespustí. Inštalátor dá
 `%LOCALAPPDATA%\Programs\OpenAI\Codex\bin` na začiatok používateľského PATH,
 ale **starú npm inštaláciu v `scoop\apps\nodejs` nespozná** ako konflikt.
 Overenie: `where.exe codex` musí na prvom mieste ukázať ten priečinok.
+Inštalátor volá `tar` po PATH; keď je pred `System32` GNU tar z Gitu či
+msys2, prečíta `C:` ako vzdialený stroj („Cannot connect to C: resolve
+failed“) a inštalácia spadne. Pred spustením `$env:PATH =
+"C:\Windows\System32;" + $env:PATH`. Prihlásenie (`codex login`) robí
+používateľ v prehliadači; stav ukáže `codex login status`.
 
 ### Vydanie
 

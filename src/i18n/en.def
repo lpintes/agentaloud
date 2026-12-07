@@ -131,7 +131,6 @@ S(kLimitRefreshing, L"checking the limit")
 S(kLimitUnavailable, L"the limit cannot be found out")
 S(kLimitUnsupported, L"this agent cannot check the limit on demand")
 S(kLimitExhausted, L"limit reached")
-S(kLimitWarning, L"near the limit")
 S(kLimitResets, L"resets {0}")
 S(kLimitWindowResets, L"{0} resets {1}")
 // wcsftime: the month by name, so that neither order of day and month is
