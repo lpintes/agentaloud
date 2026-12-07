@@ -158,8 +158,12 @@ class SessionPane {
   // column changed, the row's number when the row did; at the edge says so
   // and leaves the caret where it was.
   void MoveInTable(model::TableMove move);
-  // Comma and Shift+comma: past the end of the table the caret is in, or to
-  // its start -- NVDA's keys for leaving a container.
+  // I and Shift+I: the caret onto the marker of the next or previous item of
+  // a markdown list, nested or not.  Says the item's line, and in front of
+  // it the list's size when the item is in another list than the caret was.
+  void GoToListItem(bool backwards);
+  // Comma and Shift+comma: past the end of the innermost table or list the
+  // caret is in, or to its start -- NVDA's keys for leaving a container.
   void LeaveContainer(bool toStart);
 
   // Esc, from either box.  Stops the turn in flight and writes a mark into

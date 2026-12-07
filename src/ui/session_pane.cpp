@@ -14,6 +14,7 @@
 #include "model/file_refs.h"
 #include "model/history.h"
 #include "model/links.h"
+#include "model/lists.h"
 #include "model/utf.h"
 #include "ui/ask_dialog.h"
 #include "ui/form_dialog.h"
@@ -1225,6 +1226,10 @@ bool SessionPane::Navigate(wchar_t key) {
     GoToLink(backwards);
     return true;
   }
+  if (lower == L'i') {
+    GoToListItem(backwards);
+    return true;
+  }
 
   model::Transcript::BlockPredicate match;
   std::wstring what;
@@ -1571,20 +1576,63 @@ void SessionPane::MoveInTable(model::TableMove move) {
                         {std::to_wstring(to->row + 1), content}));
 }
 
-void SessionPane::LeaveContainer(bool toStart) {
-  const std::vector<model::Table> tables = model::FindTables(model_);
-  const std::optional<model::CellPosition> at =
-      model::CellAt(tables, CaretOffset(transcript_));
-  if (!at.has_value()) {
-    Announce(i18n::Text(Str::kNotInTable));
+void SessionPane::GoToListItem(bool backwards) {
+  // Found again at every press, as tables are: a list still streaming gains
+  // items between two presses.
+  const std::vector<model::List> lists = model::FindLists(model_);
+  const size_t caret = CaretOffset(transcript_);
+  const std::optional<model::ItemPosition> to =
+      backwards ? model::PreviousItem(lists, model_.Text(), caret)
+                : model::NextItem(lists, caret);
+  if (!to.has_value()) {
+    Announce(i18n::Format(backwards ? Str::kNoPreviousMatch : Str::kNoNextMatch,
+                          {i18n::Text(Str::kListItem)}));
     return;
   }
-  const model::Table& table = tables[at->table];
-  // Past the end is the line after the table's last row: every block ends in
-  // a newline, so there is one.
-  const size_t target = toStart ? table.start : table.end + 1;
+  const std::optional<size_t> from = model::ListAt(lists, caret);
+  // anchor_ is left alone, as in GoToBlock: a jump is the reader reading.
+  PutCaret(transcript_, lists[to->list].items[to->item].marker);
+  const std::wstring line = model_.LineAt(CaretOffset(transcript_));
+  // NVDA says how long a list is when the caret comes into it, and only
+  // then; the item's own line already says "-" or "2.".
+  if (from != std::optional<size_t>(to->list)) {
+    Announce(i18n::Format(
+        Str::kListEntered,
+        {i18n::Count(i18n::Plural::kListItems,
+                     static_cast<long long>(lists[to->list].items.size())),
+         line}));
+    return;
+  }
+  Announce(line);
+}
+
+void SessionPane::LeaveContainer(bool toStart) {
+  const size_t caret = CaretOffset(transcript_);
+  const std::vector<model::Table> tables = model::FindTables(model_);
+  const std::optional<model::CellPosition> cell = model::CellAt(tables, caret);
+  const std::vector<model::List> lists = model::FindLists(model_);
+  const std::optional<size_t> list = model::ListAt(lists, caret);
+  if (!cell.has_value() && !list.has_value()) {
+    Announce(i18n::Text(Str::kNotInContainer));
+    return;
+  }
+  // The innermost of the two: the one that starts later lies inside the
+  // other, as a nested list lies inside its parent.
+  size_t start = 0;
+  size_t end = 0;
+  if (cell.has_value()) {
+    start = tables[cell->table].start;
+    end = tables[cell->table].end;
+  }
+  if (list.has_value() && (!cell.has_value() || lists[*list].start > start)) {
+    start = lists[*list].start;
+    end = lists[*list].end;
+  }
+  // Past the end is the line after the container's last line: every block
+  // ends in a newline, so there is one.
+  const size_t target = toStart ? start : end + 1;
   PutCaret(transcript_, std::min(target, model_.Text().size()));
-  // A table that ends the transcript leaves the caret on its last, empty
+  // A container that ends the transcript leaves the caret on its last, empty
   // line, and an empty sentence is silence (invariant 6).
   const std::wstring line = model_.LineAt(CaretOffset(transcript_));
   Announce(line.empty() ? i18n::Text(Str::kBlankLine) : line);

@@ -48,6 +48,7 @@
 #include "model/file_refs.h"
 #include "model/links.h"
 #include "model/code.h"
+#include "model/lists.h"
 #include "model/tables.h"
 #include "model/transcript.h"
 #include "model/utf.h"
@@ -1506,6 +1507,116 @@ void TestTablesInTranscript() {
   CHECK(line < tables[0].rows[0].cells[0].area);
   const auto header = model::CellAt(tables, line);
   CHECK(header.has_value() && header->row == 0 && header->column == 0);
+}
+
+const wchar_t kListText[] =
+    L"Kroky:\n- jedna\n  pokracovanie\n- dva\n  1. vnorena\n  2. druha\n\n"
+    L"- tri\n\nkoniec\n* ina\n---\n- - -\n```\n- nie\n```";
+
+void TestListsInText() {
+  TEST("lists: zoznamy markdownu v texte (lkk.103)");
+  const std::wstring text = kListText;
+  const std::vector<model::List> lists = model::FindLists(text);
+  // Vonkajsi, vnoreny za nim, a "* ina" po odstavci.  Ciara ani ohradeny
+  // blok zoznam nie su.
+  CHECK_EQ(lists.size(), size_t{3});
+  if (lists.size() != 3) return;
+  auto marker = [&](const wchar_t* what) { return text.find(what); };
+  CHECK_EQ(lists[0].items.size(), size_t{3});
+  CHECK_EQ(lists[0].start, marker(L"- jedna"));
+  CHECK_EQ(lists[0].items[0].marker, marker(L"- jedna"));
+  CHECK_EQ(lists[0].items[2].marker, marker(L"- tri"));
+  // Koniec bez prazdnych riadkov za zoznamom.
+  CHECK_EQ(lists[0].end, marker(L"- tri") + 5);
+  CHECK_EQ(lists[1].items.size(), size_t{2});
+  CHECK_EQ(lists[1].start, marker(L"  1. vnorena"));
+  CHECK_EQ(lists[1].items[0].marker, marker(L"1. vnorena"));
+  CHECK_EQ(lists[1].end, marker(L"druha") + 5);
+  CHECK_EQ(lists[2].items.size(), size_t{1});
+  CHECK_EQ(lists[2].end, marker(L"* ina") + 5);
+
+  auto at = [&](size_t offset) {
+    const auto list = model::ListAt(lists, offset);
+    return list ? static_cast<int>(*list) : -1;
+  };
+  CHECK_EQ(at(marker(L"pokracovanie")), 0);
+  CHECK_EQ(at(marker(L"vnorena")), 1);
+  // Prazdny riadok pred "- tri" je este vonkajsi zoznam, vnoreny uz nie.
+  CHECK_EQ(at(marker(L"druha") + 6), 0);
+  CHECK_EQ(at(marker(L"koniec")), -1);
+  CHECK_EQ(at(marker(L"Kroky")), -1);
+
+  auto next = [&](size_t offset) {
+    const auto item = model::NextItem(lists, offset);
+    if (!item) return std::wstring(L"<nic>");
+    return std::to_wstring(item->list) + L"," + std::to_wstring(item->item);
+  };
+  auto previous = [&](size_t offset) {
+    const auto item = model::PreviousItem(lists, text, offset);
+    if (!item) return std::wstring(L"<nic>");
+    return std::to_wstring(item->list) + L"," + std::to_wstring(item->item);
+  };
+  CHECK(next(0) == L"0,0");
+  CHECK(next(marker(L"- jedna")) == L"0,1");
+  CHECK(next(marker(L"- dva")) == L"1,0");
+  CHECK(next(marker(L"1. vnorena")) == L"1,1");
+  CHECK(next(marker(L"2. druha")) == L"0,2");
+  CHECK(next(marker(L"- tri")) == L"2,0");
+  CHECK(next(marker(L"* ina")) == L"<nic>");
+  CHECK(previous(marker(L"- tri")) == L"1,1");
+  // Z pokracovania polozky sa ide na jej zaciatok.
+  CHECK(previous(marker(L"pokracovanie") + 3) == L"0,0");
+  CHECK(previous(marker(L"- jedna") + 2) == L"<nic>");
+
+  auto count = [](const std::wstring& source) {
+    std::vector<size_t> items;
+    for (const model::List& list : model::FindLists(source)) {
+      items.push_back(list.items.size());
+    }
+    return items;
+  };
+  using Counts = std::vector<size_t>;
+  // Ina odrazka alebo iny znak za cislom je novy zoznam.
+  CHECK(count(L"- a\n* b") == (Counts{1, 1}));
+  CHECK(count(L"1. a\n2) b") == (Counts{1, 1}));
+  CHECK(count(L"1. a\n10. b\n+ c") == (Counts{2, 1}));
+  // Cislo v proze, tucne pismo a ciara nie su polozky.
+  CHECK(count(L"3.14 je pi\n**tucne**\n***\n1234567890. dlhe").empty());
+  // Polozka bez textu je polozka; odsadeny ohradeny blok patri polozke.
+  CHECK(count(L"-\n- b\n  ```\n  - nie\n  ```\n- c") == (Counts{3}));
+  // Odstavec hned pod zoznamom ho konci.
+  CHECK(count(L"- a\nodstavec\n- b") == (Counts{1, 1}));
+}
+
+void TestListsInTranscript() {
+  TEST("lists: offsety v prepise a zbalene bloky");
+  model::Transcript transcript;
+  transcript.SetAgentName(L"Claude");
+  transcript.AppendUserPrompt(L"co?");
+  transcript.Append(proto::TranslateRecord(proto::Json::parse(R"({
+    "type": "assistant",
+    "message": {"content": [
+      {"type": "text", "text": "- a\n- b"},
+      {"type": "tool_use", "id": "toolu_1", "name": "Bash",
+       "input": {"command": "printf '%s\\n' '- x' '- y'"}}
+    ]}
+  })")));
+  const std::vector<model::List> lists = model::FindLists(transcript);
+  // Zbalene volanie nastroja neponuka nic.
+  CHECK_EQ(lists.size(), size_t{1});
+  if (lists.empty()) return;
+  const std::wstring& text = transcript.Text();
+  CHECK(text.substr(lists[0].items[0].marker, 3) == L"- a");
+  CHECK(text.substr(lists[0].items[1].marker, 3) == L"- b");
+  // Prvy riadok zacina pred menom hovoriaceho, tam ho da A.
+  const size_t line = text.rfind(L'\n', lists[0].items[0].marker) + 1;
+  CHECK_EQ(lists[0].start, line);
+  CHECK(line < lists[0].items[0].marker);
+  CHECK(model::ListAt(lists, line).has_value());
+  const auto first = model::NextItem(lists, 0);
+  CHECK(first.has_value() && first->item == 0);
+  const auto second = model::NextItem(lists, lists[0].items[0].marker);
+  CHECK(second.has_value() && second->item == 1);
 }
 
 void TestRateLimitParsing() {
@@ -7485,6 +7596,8 @@ int main(int argc, char** argv) {
   TestTablesInText();
   TestTableMoves();
   TestTablesInTranscript();
+  TestListsInText();
+  TestListsInTranscript();
   TestRateLimitParsing();
   TestUsageResponseParsing();
   TestResetToSayPicksShortestUnlessExhausted();
