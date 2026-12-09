@@ -158,6 +158,10 @@ class SessionPane {
   // column changed, the row's number when the row did; at the edge says so
   // and leaves the caret where it was.
   void MoveInTable(model::TableMove move);
+  // T and Shift+T (claude-gui-lkk.105): the caret onto the first header cell
+  // of the next or previous markdown table on screen.  Says the table's size
+  // and the header line, as NVDA does on coming into a table.
+  void GoToTable(bool backwards);
   // I and Shift+I: the caret onto the marker of the next or previous item of
   // a markdown list, nested or not.  Says the item's line, and in front of
   // it the list's size when the item is in another list than the caret was.

@@ -163,6 +163,10 @@ S(kNotInContainer, L"not in a table or list")
 S(kListItem, L"list item")
 S(kListEntered, L"list with {0}, {1}")
 P(kListItems, L"{0} item", L"{0} items")
+S(kTable, L"table")
+S(kTableEntered, L"table with {0} and {1}, {2}")
+P(kTableRows, L"{0} row", L"{0} rows")
+P(kTableColumns, L"{0} column", L"{0} columns")
 S(kBookmarkZeroIsAuto, L"bookmark zero is not set by hand, the application writes it")
 S(kTranscriptEmpty, L"the transcript is empty")
 S(kBookmarkSet, L"bookmark {0}: {1}")
@@ -262,7 +266,7 @@ S(kKeysModesStartOnly, L"Only at startup, with --permission-mode: {0}.\n")
 S(kKeysMoving,
   L"\n"
   L"Moving through the transcript:\n"
-  L"T — next tool call, Shift+T — previous.\n"
+  L"O — next tool call, Shift+O — previous.\n"
   L"R — next tool output, Shift+R — previous.\n"
   L"P — next prompt, Shift+P — previous.\n"
   L"A — next answer, Shift+A — previous.\n"
@@ -271,14 +275,15 @@ S(kKeysMoving,
   L"B — next block of any kind, Shift+B — previous.\n"
   L"L — next link, Shift+L — previous. What a collapsed block hides is skipped.\n"
   L"I — next list item, Shift+I — previous, nested lists included.\n"
-  L"Shift means backwards. These nine letters work only in the transcript.\n"
+  L"T — next table, Shift+T — previous; the cursor goes to its first cell.\n"
+  L"Shift means backwards. These ten letters work only in the transcript.\n"
   L"Ctrl+Alt+arrows — in a table, one cell left, right, up, down.\n"
   L"Ctrl+Alt+Home, Ctrl+Alt+End — first and last column; "
   L"Ctrl+Alt+PageUp, Ctrl+Alt+PageDown — first and last row.\n"
   L"Comma — past the end of the table or list the cursor is in, "
   L"Shift+comma — to its start. From a nested list, out of that one first.\n"
   L"The table keys and comma work only in the transcript.\n"
-  L"Ctrl+Shift+T, R, P, A, K, E, B — the same forwards, from the Prompt field too.\n"
+  L"Ctrl+Shift+O, R, P, A, K, E, B — the same forwards, from the Prompt field too.\n"
   L"Enter — collapses or expands the block under the cursor. Only in the transcript.\n"
   L"Alt+Enter — opens the link under the cursor in the browser, or the file under the cursor in a window of its own, on the line after a colon (src/x.cpp:42); otherwise offers the links and files in the block. Only in the transcript.\n"
   L"Esc — in a file window, closes it. Ctrl+Tab goes through files and sessions alike.\n"

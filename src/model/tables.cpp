@@ -1,5 +1,7 @@
 #include "model/tables.h"
 
+#include <algorithm>
+
 #include "model/code.h"
 #include "model/transcript.h"
 
@@ -192,6 +194,26 @@ std::vector<Table> FindTables(const Transcript& transcript) {
     }
   }
   return tables;
+}
+
+std::optional<size_t> NextTable(const std::vector<Table>& tables,
+                                size_t offset) {
+  for (size_t t = 0; t < tables.size(); ++t) {
+    if (tables[t].start > offset) return t;
+  }
+  return std::nullopt;
+}
+
+std::optional<size_t> PreviousTable(const std::vector<Table>& tables,
+                                    const std::wstring& text, size_t offset) {
+  offset = std::min(offset, text.size());
+  const size_t newline =
+      offset == 0 ? std::wstring::npos : text.rfind(L'\n', offset - 1);
+  const size_t here = newline == std::wstring::npos ? 0 : newline + 1;
+  for (size_t t = tables.size(); t-- > 0;) {
+    if (tables[t].start < here) return t;
+  }
+  return std::nullopt;
 }
 
 std::optional<CellPosition> CellAt(const std::vector<Table>& tables,

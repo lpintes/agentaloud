@@ -192,10 +192,11 @@ bool IsBlank(const std::wstring& text) {
 //
 // Not L, the jump to a link (claude-gui-lkk.101): a link is reached to be
 // opened with Alt+Enter, which works in the transcript only, and from the
-// prompt the agent can be asked to open it.
+// prompt the agent can be asked to open it.  Not T, the table, either: its
+// cells are walked with keys that work in the transcript only.
 bool IsJumpChord(WPARAM key) {
   if (GetKeyState(VK_CONTROL) >= 0 || GetKeyState(VK_SHIFT) >= 0) return false;
-  return key == 'T' || key == 'R' || key == 'P' || key == 'A' || key == 'K' ||
+  return key == 'O' || key == 'R' || key == 'P' || key == 'A' || key == 'K' ||
          key == 'E' || key == 'B';
 }
 
@@ -236,8 +237,8 @@ bool IsBackgroundChord(WPARAM key) {
          GetKeyState(VK_SHIFT) >= 0;
 }
 
-// Ctrl+T, the terminal's task list.  Without Shift: Ctrl+Shift+T is the jump
-// to the next tool call.
+// Ctrl+T, the terminal's task list.  Without Shift: Ctrl+Shift+T was the jump
+// to the next tool call until T went to tables, and is left unclaimed.
 bool IsTasksChord(WPARAM key) {
   return key == 'T' && GetKeyState(VK_CONTROL) < 0 &&
          GetKeyState(VK_SHIFT) >= 0;
@@ -1230,6 +1231,10 @@ bool SessionPane::Navigate(wchar_t key) {
     GoToListItem(backwards);
     return true;
   }
+  if (lower == L't') {
+    GoToTable(backwards);
+    return true;
+  }
 
   model::Transcript::BlockPredicate match;
   std::wstring what;
@@ -1238,7 +1243,9 @@ bool SessionPane::Navigate(wchar_t key) {
     what = model::KindLabel(kind);
   };
   switch (lower) {
-    case L't': ofKind(model::BlockKind::ToolUse); break;
+    // O and not T, NVDA's table key, which a reader tries in a table first
+    // (claude-gui-lkk.105).  In NVDA O is an embedded object; there are none.
+    case L'o': ofKind(model::BlockKind::ToolUse); break;
     case L'r': ofKind(model::BlockKind::ToolResult); break;
     case L'p': ofKind(model::BlockKind::UserPrompt); break;
     case L'a': ofKind(model::BlockKind::AssistantText); break;
@@ -1574,6 +1581,34 @@ void SessionPane::MoveInTable(model::TableMove move) {
   }
   Announce(i18n::Format(Str::kTableRow,
                         {std::to_wstring(to->row + 1), content}));
+}
+
+void SessionPane::GoToTable(bool backwards) {
+  // Found again at every press, as for the cell moves.
+  const std::vector<model::Table> tables = model::FindTables(model_);
+  const size_t caret = CaretOffset(transcript_);
+  const std::optional<size_t> to =
+      backwards ? model::PreviousTable(tables, model_.Text(), caret)
+                : model::NextTable(tables, caret);
+  if (!to.has_value()) {
+    Announce(i18n::Format(backwards ? Str::kNoPreviousMatch : Str::kNoNextMatch,
+                          {i18n::Text(Str::kTable)}));
+    return;
+  }
+  const model::Table& table = tables[*to];
+  // anchor_ is left alone, as in GoToBlock: a jump is the reader reading.
+  // Onto the first cell and not the line: that is where Ctrl+Alt+arrows go
+  // on from, and the line of a table that opens a body begins with the
+  // speaker's name.
+  PutCaret(transcript_, table.rows[0].cells[0].start);
+  // The header row counts, as NVDA counts it.
+  Announce(i18n::Format(
+      Str::kTableEntered,
+      {i18n::Count(i18n::Plural::kTableRows,
+                   static_cast<long long>(table.rows.size())),
+       i18n::Count(i18n::Plural::kTableColumns,
+                   static_cast<long long>(table.rows[0].cells.size())),
+       model_.LineAt(CaretOffset(transcript_))}));
 }
 
 void SessionPane::GoToListItem(bool backwards) {

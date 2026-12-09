@@ -165,6 +165,10 @@ S(kNotInContainer, L"nie ste v tabuľke ani v zozname")
 S(kListItem, L"položka zoznamu")
 S(kListEntered, L"zoznam s {0}, {1}")
 P(kListItems, L"{0} položkou", L"{0} položkami", L"{0} položkami")
+S(kTable, L"tabuľka")
+S(kTableEntered, L"tabuľka s {0} a {1}, {2}")
+P(kTableRows, L"{0} riadkom", L"{0} riadkami", L"{0} riadkami")
+P(kTableColumns, L"{0} stĺpcom", L"{0} stĺpcami", L"{0} stĺpcami")
 S(kBookmarkZeroIsAuto, L"nultá záložka sa nenastavuje, píše ju aplikácia")
 S(kTranscriptEmpty, L"prepis je prázdny")
 S(kBookmarkSet, L"záložka {0}: {1}")
@@ -263,7 +267,7 @@ S(kKeysModesStartOnly, L"Len pri štarte, cez --permission-mode: {0}.\n")
 S(kKeysMoving,
   L"\n"
   L"Pohyb po prepise:\n"
-  L"T — ďalšie volanie nástroja, Shift+T — predchádzajúce.\n"
+  L"O — ďalšie volanie nástroja, Shift+O — predchádzajúce.\n"
   L"R — ďalší výstup nástroja, Shift+R — predchádzajúci.\n"
   L"P — ďalší prompt, Shift+P — predchádzajúci.\n"
   L"A — ďalšia odpoveď, Shift+A — predchádzajúca.\n"
@@ -272,14 +276,15 @@ S(kKeysMoving,
   L"B — ďalší blok akéhokoľvek druhu, Shift+B — predchádzajúci.\n"
   L"L — ďalší odkaz, Shift+L — predchádzajúci. To, čo zbalený blok skrýva, preskočí.\n"
   L"I — ďalšia položka zoznamu, Shift+I — predchádzajúca, aj vo vnorenom zozname.\n"
-  L"Shift znamená dozadu. Týchto deväť písmen platí len v prepise.\n"
+  L"T — ďalšia tabuľka, Shift+T — predchádzajúca; kurzor ide na jej prvú bunku.\n"
+  L"Shift znamená dozadu. Týchto desať písmen platí len v prepise.\n"
   L"Ctrl+Alt+šípky — v tabuľke o bunku vľavo, vpravo, hore, dole.\n"
   L"Ctrl+Alt+Home, Ctrl+Alt+End — prvý a posledný stĺpec; "
   L"Ctrl+Alt+PageUp, Ctrl+Alt+PageDown — prvý a posledný riadok.\n"
   L"Čiarka — za koniec tabuľky alebo zoznamu, v ktorom je kurzor, "
   L"Shift+čiarka — na jeho začiatok. Z vnoreného zoznamu najprv von z neho.\n"
   L"Klávesy tabuľky a čiarka platia len v prepise.\n"
-  L"Ctrl+Shift+T, R, P, A, K, E, B — to isté dopredu, aj z poľa Prompt.\n"
+  L"Ctrl+Shift+O, R, P, A, K, E, B — to isté dopredu, aj z poľa Prompt.\n"
   L"Enter — zbalí alebo rozbalí blok pod kurzorom. Len v prepise.\n"
   L"Alt+Enter — otvorí v prehliadači odkaz pod kurzorom, alebo súbor pod kurzorom vo vlastnom okne, na riadku za dvojbodkou (src/x.cpp:42); inak ponúkne zoznam odkazov a súborov v bloku. Len v prepise.\n"
   L"Esc — v okne so súborom ho zavrie. Ctrl+Tab prechádza súbormi aj sessions.\n"

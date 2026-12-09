@@ -76,6 +76,19 @@ struct CellPosition {
 std::optional<CellPosition> CellAt(const std::vector<Table>& tables,
                                    size_t offset);
 
+// T and Shift+T (claude-gui-lkk.105), NVDA's table keys.  The first table
+// that starts after `offset`: the caret inside a table goes to the one after
+// it, not to its own header again.
+std::optional<size_t> NextTable(const std::vector<Table>& tables,
+                                size_t offset);
+
+// The last table that starts before the line `offset` is on in `text`.  From
+// a row below the header that is the table's own header: the reader who
+// went down a table is taken back to where it says what its columns are.
+// From the header line, the table before it.
+std::optional<size_t> PreviousTable(const std::vector<Table>& tables,
+                                    const std::wstring& text, size_t offset);
+
 // NVDA's moves: one cell each way, and Home/End/PageUp/PageDown to the
 // first and last column or row, keeping the other coordinate.
 enum class TableMove { Left, Right, Up, Down, FirstColumn, LastColumn,

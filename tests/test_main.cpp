@@ -1455,6 +1455,36 @@ void TestTablesInText() {
   CHECK(shape(L"| a |\n| b |").empty());
 }
 
+void TestTableJumps() {
+  TEST("tables: T a Shift+T na dalsiu a predchadzajucu tabulku (lkk.105)");
+  // Prva tabulka 0..10 (hlavicka 0..2, riadok "|1|" 8..10), proza 12..16,
+  // druha tabulka od 18.
+  const std::wstring text = L"|a|\n|-|\n|1|\nproza\n|b|\n|-|\n|2|";
+  const std::vector<model::Table> tables = model::FindTables(text);
+  CHECK_EQ(tables.size(), size_t{2});
+  CHECK_EQ(tables[1].start, size_t{18});
+  auto next = [&](size_t offset) {
+    const auto t = model::NextTable(tables, offset);
+    return t ? static_cast<int>(*t) : -1;
+  };
+  auto previous = [&](size_t offset) {
+    const auto t = model::PreviousTable(tables, text, offset);
+    return t ? static_cast<int>(*t) : -1;
+  };
+  // Z hlavicky prvej tabulky ide T na druhu, nie na tu istu.
+  CHECK_EQ(next(0), 1);
+  CHECK_EQ(next(9), 1);
+  CHECK_EQ(next(18), -1);
+  // Z riadku pod hlavickou ide Shift+T na hlavicku vlastnej tabulky,
+  // z hlavicky na predchadzajucu, z prvej nikam.
+  CHECK_EQ(previous(text.size()), 1);
+  CHECK_EQ(previous(19), 0);
+  CHECK_EQ(previous(14), 0);
+  CHECK_EQ(previous(1), -1);
+  CHECK_EQ(previous(0), -1);
+  CHECK_EQ(model::NextTable({}, 0).has_value(), false);
+}
+
 void TestTableMoves() {
   TEST("tables: pohyb po bunkach ako v NVDA");
   const std::vector<model::Table> tables = model::FindTables(kTableText);
@@ -7594,6 +7624,7 @@ int main(int argc, char** argv) {
   TestCodeInText();
   TestCodeInTranscript();
   TestTablesInText();
+  TestTableJumps();
   TestTableMoves();
   TestTablesInTranscript();
   TestListsInText();
