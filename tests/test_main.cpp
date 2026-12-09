@@ -48,6 +48,7 @@
 #include "model/file_refs.h"
 #include "model/links.h"
 #include "model/code.h"
+#include "model/headings.h"
 #include "model/lists.h"
 #include "model/tables.h"
 #include "model/transcript.h"
@@ -1667,6 +1668,99 @@ void TestListsInTranscript() {
   CHECK(first.has_value() && first->item == 0);
   const auto second = model::NextItem(lists, lists[0].items[0].marker);
   CHECK(second.has_value() && second->item == 1);
+}
+
+void TestHeadingsInText() {
+  TEST("headings: ATX nadpisy, nie v kode (lkk.107)");
+  const std::wstring text =
+      L"# Jedna\n"
+      L"text\n"
+      L"## Dva\n"
+      L"#bez medzery\n"
+      L"    # odsadene je kod\n"
+      L"```sh\n"
+      L"# komentar\n"
+      L"```\n"
+      L"   ### Tri\n"
+      L"####### sedem\n"
+      L"##\n"
+      L"koniec";
+  const std::vector<model::Heading> headings = model::FindHeadings(text);
+  auto at = [&text](const wchar_t* line) { return text.find(line); };
+  CHECK_EQ(headings.size(), size_t{4});
+  if (headings.size() != 4) return;
+  CHECK_EQ(headings[0].line, size_t{0});
+  CHECK_EQ(headings[0].level, size_t{1});
+  CHECK_EQ(headings[1].line, at(L"## Dva"));
+  CHECK_EQ(headings[1].level, size_t{2});
+  CHECK_EQ(headings[2].line, at(L"   ### Tri"));
+  CHECK_EQ(headings[2].level, size_t{3});
+  // Prazdny nadpis je stale nadpis, ako v CommonMark.
+  CHECK_EQ(headings[3].line, at(L"##\n"));
+
+  auto next = [&](size_t offset, size_t level) {
+    const auto h = model::NextHeading(headings, offset, level);
+    return h ? static_cast<int>(*h) : -1;
+  };
+  auto previous = [&](size_t offset, size_t level) {
+    const auto h = model::PreviousHeading(headings, text, offset, level);
+    return h ? static_cast<int>(*h) : -1;
+  };
+  CHECK_EQ(next(0, 0), 1);
+  CHECK_EQ(next(0, 3), 2);
+  CHECK_EQ(next(0, 1), -1);
+  CHECK_EQ(next(at(L"## Dva") + 4, 2), 3);
+  // Kurzor kdekolvek na riadku nadpisu je na nom.
+  CHECK_EQ(previous(at(L"## Dva") + 4, 0), 0);
+  CHECK_EQ(previous(at(L"koniec"), 2), 3);
+  CHECK_EQ(previous(at(L"koniec"), 1), 0);
+  CHECK_EQ(previous(3, 0), -1);
+}
+
+void TestHeadingsInTranscript() {
+  TEST("headings: znak nadpisu pred promptom a odpovedou (lkk.107)");
+  auto build = [](model::Transcript& transcript, bool marks) {
+    transcript.SetAgentName(L"claude");
+    transcript.SetHeadingMarks(marks);
+    transcript.AppendUserPrompt(L"co?");
+    transcript.Append({agent::AssistantText{"## Uvod\ntext\n### Detail"}});
+    agent::ToolCall call;
+    call.id = "call_1";
+    call.name = "Read";
+    call.primary = "a.md";
+    transcript.Append({agent::ToolCallStarted{call}});
+    agent::ToolResult result;
+    result.callId = "call_1";
+    result.text = "# Skryty\ndruhy\ntreti";
+    transcript.Append({agent::ToolCallFinished{result}});
+  };
+  model::Transcript marked;
+  build(marked, true);
+  std::vector<model::Heading> headings = model::FindHeadings(marked);
+  const std::wstring& text = marked.Text();
+  // Prompt, odpoved (jej "## " je na tom istom riadku), Detail; zbaleny
+  // vystup nastroja nic.
+  CHECK_EQ(headings.size(), size_t{3});
+  if (headings.size() == 3) {
+    CHECK_EQ(headings[0].line, size_t{0});
+    CHECK_EQ(headings[0].level, size_t{1});
+    CHECK(text.compare(headings[1].line, 12, L"# claude: ##") == 0);
+    CHECK_EQ(headings[1].level, size_t{1});
+    CHECK(text.compare(headings[2].line, 10, L"### Detail") == 0);
+    CHECK_EQ(headings[2].level, size_t{3});
+  }
+
+  // Bez znaku su prompt a odpoved bez nadpisu; "## " na prvom riadku
+  // odpovede ostava, ako tabulka a zoznam, od zaciatku riadku.
+  model::Transcript plain;
+  build(plain, false);
+  headings = model::FindHeadings(plain);
+  CHECK_EQ(headings.size(), size_t{2});
+  if (headings.size() == 2) {
+    CHECK(plain.Text().compare(headings[0].line, 10, L"claude: ##") == 0);
+    CHECK_EQ(headings[0].level, size_t{2});
+    CHECK_EQ(headings[1].level, size_t{3});
+  }
 }
 
 void TestRateLimitParsing() {
@@ -7649,6 +7743,8 @@ int main(int argc, char** argv) {
   TestTablesInTranscript();
   TestListsInText();
   TestListsInTranscript();
+  TestHeadingsInText();
+  TestHeadingsInTranscript();
   TestRateLimitParsing();
   TestUsageResponseParsing();
   TestResetToSayPicksShortestUnlessExhausted();

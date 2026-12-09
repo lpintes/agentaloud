@@ -132,7 +132,7 @@ APP_PURE_SRCS := src/arguments.cpp src/settings.cpp src/version.cpp src/update.c
 MODEL_SRCS := src/model/utf.cpp src/model/transcript.cpp src/model/bookmarks.cpp \
               src/model/history.cpp src/model/background.cpp src/model/links.cpp src/model/code.cpp \
               src/model/form.cpp src/model/file_refs.cpp src/model/tables.cpp \
-              src/model/lists.cpp
+              src/model/lists.cpp src/model/headings.cpp
 
 UI_SRCS := src/ui/session_pane.cpp src/ui/session_window.cpp src/ui/main_window.cpp src/ui/speech.cpp \
            src/ui/status_bar.cpp src/ui/session_details.cpp \

@@ -168,6 +168,9 @@ S(kListEntered, L"zoznam s {0}, {1}")
 P(kListItems, L"{0} položkou", L"{0} položkami", L"{0} položkami")
 S(kTable, L"tabuľka")
 S(kTableEntered, L"tabuľka s {0} a {1}, {2}")
+S(kHeading, L"nadpis")
+S(kHeadingLevel, L"nadpis úrovne {0}")
+S(kHeadingEntered, L"nadpis úrovne {0}, {1}")
 P(kTableRows, L"{0} riadkom", L"{0} riadkami", L"{0} riadkami")
 P(kTableColumns, L"{0} stĺpcom", L"{0} stĺpcami", L"{0} stĺpcami")
 S(kBookmarkZeroIsAuto, L"nultá záložka sa nenastavuje, píše ju aplikácia")
@@ -279,8 +282,11 @@ S(kKeysMoving,
   L"L — ďalší zoznam, Shift+L — predchádzajúci; vnorený zoznam sa ráta ako zoznam.\n"
   L"I — ďalšia položka zoznamu, Shift+I — predchádzajúca, aj vo vnorenom zozname.\n"
   L"T — ďalšia tabuľka, Shift+T — predchádzajúca; kurzor ide na jej prvú bunku.\n"
-  L"Odkaz, zoznam ani tabuľku, ktoré zbalený blok skrýva, K, L, I a T preskočia.\n"
-  L"Shift znamená dozadu. Týchto jedenásť písmen platí len v prepise.\n"
+  L"H — ďalší nadpis, Shift+H — predchádzajúci.\n"
+  L"1 až 6 — ďalší nadpis tejto úrovne, Shift+1 až Shift+6 — predchádzajúci. "
+  L"Prompt a odpoveď sú nadpisy 1. úrovne, keď sa pred nimi ukazuje znak #.\n"
+  L"Odkaz, zoznam, tabuľku ani nadpis, ktoré zbalený blok skrýva, tieto klávesy preskočia.\n"
+  L"Shift znamená dozadu. Týchto dvanásť písmen a číslice platia len v prepise.\n"
   L"Ctrl+Alt+šípky — v tabuľke o bunku vľavo, vpravo, hore, dole.\n"
   L"Ctrl+Alt+Home, Ctrl+Alt+End — prvý a posledný stĺpec; "
   L"Ctrl+Alt+PageUp, Ctrl+Alt+PageDown — prvý a posledný riadok.\n"

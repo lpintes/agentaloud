@@ -166,6 +166,10 @@ class SessionPane {
   // of the next or previous markdown list, a nested one counting as a list.
   // Says the list's size and the item's line.
   void GoToList(bool backwards);
+  // H, Shift+H, 1 to 6 and Shift+1 to Shift+6 (claude-gui-lkk.107): the caret
+  // onto the start of the next or previous heading, of `level` or of any
+  // level when it is 0.  Says the level and the heading's line, as NVDA does.
+  void GoToHeading(size_t level, bool backwards);
   // I and Shift+I: the caret onto the marker of the next or previous item of
   // a markdown list, nested or not.  Says the item's line, and in front of
   // it the list's size when the item is in another list than the caret was.

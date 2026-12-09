@@ -166,6 +166,9 @@ S(kListEntered, L"list with {0}, {1}")
 P(kListItems, L"{0} item", L"{0} items")
 S(kTable, L"table")
 S(kTableEntered, L"table with {0} and {1}, {2}")
+S(kHeading, L"heading")
+S(kHeadingLevel, L"heading level {0}")
+S(kHeadingEntered, L"heading level {0}, {1}")
 P(kTableRows, L"{0} row", L"{0} rows")
 P(kTableColumns, L"{0} column", L"{0} columns")
 S(kBookmarkZeroIsAuto, L"bookmark zero is not set by hand, the application writes it")
@@ -278,8 +281,11 @@ S(kKeysMoving,
   L"L — next list, Shift+L — previous; a nested list counts as a list.\n"
   L"I — next list item, Shift+I — previous, nested lists included.\n"
   L"T — next table, Shift+T — previous; the cursor goes to its first cell.\n"
-  L"K, L, I and T skip the links, lists and tables a collapsed block hides.\n"
-  L"Shift means backwards. These eleven letters work only in the transcript.\n"
+  L"H — next heading, Shift+H — previous.\n"
+  L"1 to 6 — next heading of that level, Shift+1 to Shift+6 — previous. "
+  L"A prompt and an answer are level 1 headings when # is shown in front of them.\n"
+  L"These keys skip the links, lists, tables and headings a collapsed block hides.\n"
+  L"Shift means backwards. These twelve letters and the digits work only in the transcript.\n"
   L"Ctrl+Alt+arrows — in a table, one cell left, right, up, down.\n"
   L"Ctrl+Alt+Home, Ctrl+Alt+End — first and last column; "
   L"Ctrl+Alt+PageUp, Ctrl+Alt+PageDown — first and last row.\n"

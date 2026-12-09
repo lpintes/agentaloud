@@ -14,6 +14,7 @@
 #include "model/file_refs.h"
 #include "model/history.h"
 #include "model/links.h"
+#include "model/headings.h"
 #include "model/lists.h"
 #include "model/utf.h"
 #include "ui/ask_dialog.h"
@@ -274,6 +275,15 @@ constexpr size_t kNoSlot = static_cast<size_t>(-1);
 size_t BookmarkSlot(WPARAM key) {
   if (GetKeyState(VK_CONTROL) >= 0) return kNoSlot;
   if (key < '0' || key > '9') return kNoSlot;
+  return static_cast<size_t>(key - '0');
+}
+
+// 1 to 6 and Shift+1 to Shift+6 (claude-gui-lkk.107), NVDA's heading levels,
+// read as keys for the reason bookmarks are.  Ctrl leaves them to the
+// bookmarks, and Alt -- AltGr types "~" and "^" there on the Slovak layout.
+size_t HeadingLevel(WPARAM key) {
+  if (GetKeyState(VK_CONTROL) < 0 || GetKeyState(VK_MENU) < 0) return 0;
+  if (key < '1' || key > '6') return 0;
   return static_cast<size_t>(key - '0');
 }
 
@@ -1240,6 +1250,11 @@ bool SessionPane::Navigate(wchar_t key) {
     GoToTable(backwards);
     return true;
   }
+  // H as in NVDA (claude-gui-lkk.107); the digits come as keys, HeadingLevel.
+  if (lower == L'h') {
+    GoToHeading(0, backwards);
+    return true;
+  }
 
   model::Transcript::BlockPredicate match;
   std::wstring what;
@@ -1267,6 +1282,8 @@ bool SessionPane::Navigate(wchar_t key) {
     // is already in the fingers, and dropping it would gain nothing.  It is
     // not documented any more, because it cannot go backwards -- there is no
     // capital '!' -- and on the Slovak layout it is not on Shift+1 at all.
+    // On the US layout Shift+1 is now the previous level-one heading, whose
+    // '!' TranscriptProc takes out of the queue (claude-gui-lkk.107).
     case L'!':
       // Not a kind: trouble is either a denied tool or a tool result the CLI
       // marked as an error, and the stream has no one type for the two.
@@ -1637,6 +1654,31 @@ void SessionPane::GoToList(bool backwards) {
       Str::kListEntered,
       {i18n::Count(i18n::Plural::kListItems,
                    static_cast<long long>(lists[*to].items.size())),
+       model_.LineAt(CaretOffset(transcript_))}));
+}
+
+void SessionPane::GoToHeading(size_t level, bool backwards) {
+  // Found again at every press, as lists are: an answer still streaming
+  // gains headings between two presses.
+  const std::vector<model::Heading> headings = model::FindHeadings(model_);
+  const size_t caret = CaretOffset(transcript_);
+  const std::optional<size_t> to =
+      backwards ? model::PreviousHeading(headings, model_.Text(), caret, level)
+                : model::NextHeading(headings, caret, level);
+  if (!to.has_value()) {
+    const std::wstring what =
+        level == 0 ? i18n::Text(Str::kHeading)
+                   : i18n::Format(Str::kHeadingLevel, {std::to_wstring(level)});
+    Announce(i18n::Format(backwards ? Str::kNoPreviousMatch : Str::kNoNextMatch,
+                          {what}));
+    return;
+  }
+  // anchor_ is left alone, as in GoToBlock: a jump is the reader reading.
+  PutCaret(transcript_, headings[*to].line);
+  // The level every time, as NVDA says it: H alone does not tell it.
+  Announce(i18n::Format(
+      Str::kHeadingEntered,
+      {std::to_wstring(headings[*to].level),
        model_.LineAt(CaretOffset(transcript_))}));
 }
 
@@ -2763,6 +2805,14 @@ LRESULT CALLBACK SessionPane::TranscriptProc(HWND window, UINT message,
       } else {
         pane->GoToBookmark(slot);
       }
+      return 0;
+    }
+    if (const size_t level = HeadingLevel(wParam); level != 0) {
+      pane->GoToHeading(level, GetKeyState(VK_SHIFT) < 0);
+      // TranslateMessage has already queued the key's character, and on the
+      // US layout Shift+1 is '!', Navigate's alias for E.
+      MSG typed;
+      PeekMessageW(&typed, window, WM_CHAR, WM_CHAR, PM_REMOVE);
       return 0;
     }
   }
