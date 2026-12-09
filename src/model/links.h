@@ -39,7 +39,7 @@ std::vector<Link> FindLinks(const std::wstring& text);
 // whatever follows.
 std::optional<Link> LinkAt(const std::wstring& text, size_t offset);
 
-// L and Shift+L (claude-gui-lkk.101): the first address starting after
+// K and Shift+K (claude-gui-lkk.101, .106): the first address starting after
 // `offset`, or the last one starting before it.  Searched in the text as it
 // is on screen, never in what a collapsed block hides: the caret lands on the
 // address for Alt+Enter, and a jump that unfolded a block to get there would

@@ -1598,7 +1598,27 @@ void TestListsInText() {
   CHECK(previous(marker(L"pokracovanie") + 3) == L"0,0");
   CHECK(previous(marker(L"- jedna") + 2) == L"<nic>");
 
-  auto count = [](const std::wstring& source) {
+  // L a Shift+L (lkk.106): vnoreny zoznam je samostatny zoznam.
+  auto nextList = [&](size_t offset) {
+    const auto list = model::NextList(lists, offset);
+    return list ? static_cast<int>(*list) : -1;
+  };
+  auto previousList = [&](size_t offset) {
+    const auto list = model::PreviousList(lists, text, offset);
+    return list ? static_cast<int>(*list) : -1;
+  };
+  CHECK_EQ(nextList(0), 0);
+  CHECK_EQ(nextList(marker(L"- jedna")), 1);
+  CHECK_EQ(nextList(marker(L"1. vnorena")), 2);
+  CHECK_EQ(nextList(marker(L"* ina")), -1);
+  // Z druhej polozky na zaciatok vlastneho zoznamu, z prvej na predosly.
+  CHECK_EQ(previousList(marker(L"2. druha")), 1);
+  CHECK_EQ(previousList(marker(L"1. vnorena")), 0);
+  CHECK_EQ(previousList(marker(L"- tri")), 1);
+  CHECK_EQ(previousList(marker(L"* ina")), 1);
+  CHECK_EQ(previousList(marker(L"- jedna") + 2), -1);
+
+  auto count =[](const std::wstring& source) {
     std::vector<size_t> items;
     for (const model::List& list : model::FindLists(source)) {
       items.push_back(list.items.size());

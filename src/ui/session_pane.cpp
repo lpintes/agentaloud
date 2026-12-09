@@ -190,13 +190,13 @@ bool IsBlank(const std::wstring& text) {
 // for these letters sit where the US layout puts them on the Slovak one too --
 // QWERTZ moves only Y and Z.
 //
-// Not L, the jump to a link (claude-gui-lkk.101): a link is reached to be
+// Not K, the jump to a link (claude-gui-lkk.101): a link is reached to be
 // opened with Alt+Enter, which works in the transcript only, and from the
-// prompt the agent can be asked to open it.  Not T, the table, either: its
-// cells are walked with keys that work in the transcript only.
+// prompt the agent can be asked to open it.  Not T, the table, or L and I,
+// the list, either: their keys -- cells, comma -- work in the transcript only.
 bool IsJumpChord(WPARAM key) {
   if (GetKeyState(VK_CONTROL) >= 0 || GetKeyState(VK_SHIFT) >= 0) return false;
-  return key == 'O' || key == 'R' || key == 'P' || key == 'A' || key == 'K' ||
+  return key == 'O' || key == 'R' || key == 'P' || key == 'A' || key == 'M' ||
          key == 'E' || key == 'B';
 }
 
@@ -1223,8 +1223,13 @@ bool SessionPane::Navigate(wchar_t key) {
   const bool backwards = key >= L'A' && key <= L'Z';
   const wchar_t lower =
       backwards ? static_cast<wchar_t>(key - L'A' + L'a') : key;
-  if (lower == L'l') {
+  // K and L as in NVDA, where K is a link and L a list (claude-gui-lkk.106).
+  if (lower == L'k') {
     GoToLink(backwards);
+    return true;
+  }
+  if (lower == L'l') {
+    GoToList(backwards);
     return true;
   }
   if (lower == L'i') {
@@ -1249,7 +1254,8 @@ bool SessionPane::Navigate(wchar_t key) {
     case L'r': ofKind(model::BlockKind::ToolResult); break;
     case L'p': ofKind(model::BlockKind::UserPrompt); break;
     case L'a': ofKind(model::BlockKind::AssistantText); break;
-    case L'k': ofKind(model::BlockKind::Thinking); break;
+    // M for "mind", Slovak "myslenie": K went to links as in NVDA.
+    case L'm': ofKind(model::BlockKind::Thinking); break;
     case L'b':
       // Any block: the transcript in the order it arrived, without first
       // having to pick what to look for.
@@ -1608,6 +1614,29 @@ void SessionPane::GoToTable(bool backwards) {
                    static_cast<long long>(table.rows.size())),
        i18n::Count(i18n::Plural::kTableColumns,
                    static_cast<long long>(table.rows[0].cells.size())),
+       model_.LineAt(CaretOffset(transcript_))}));
+}
+
+void SessionPane::GoToList(bool backwards) {
+  // Found again at every press, as for the items.
+  const std::vector<model::List> lists = model::FindLists(model_);
+  const size_t caret = CaretOffset(transcript_);
+  const std::optional<size_t> to =
+      backwards ? model::PreviousList(lists, model_.Text(), caret)
+                : model::NextList(lists, caret);
+  if (!to.has_value()) {
+    Announce(i18n::Format(backwards ? Str::kNoPreviousMatch : Str::kNoNextMatch,
+                          {i18n::Text(Str::kList)}));
+    return;
+  }
+  // anchor_ is left alone, as in GoToBlock: a jump is the reader reading.
+  // Onto the marker, where I puts the caret, so that I goes on from there.
+  PutCaret(transcript_, lists[*to].items[0].marker);
+  // The size every time, as NVDA says it on coming into a list.
+  Announce(i18n::Format(
+      Str::kListEntered,
+      {i18n::Count(i18n::Plural::kListItems,
+                   static_cast<long long>(lists[*to].items.size())),
        model_.LineAt(CaretOffset(transcript_))}));
 }
 
@@ -2612,9 +2641,12 @@ LRESULT CALLBACK SessionPane::PromptProc(HWND window, UINT message,
   // Ctrl+F arrives as 0x06 the same way.  A cancelled search dialog leaves
   // the box as it was, and that character would not.
   // Ctrl+B's 0x02 likewise; an EDIT box would type it as a box character.
+  // Ctrl+Shift+M, the jump to thinking, leaves 0x0D -- the Enter character,
+  // a line break in this box.  Only with Ctrl: plain Enter is the same 0x0D.
   if (message == WM_CHAR &&
       (wParam == VK_TAB || wParam == 0x0A || wParam == 0x06 ||
-       wParam == 0x02 || wParam == 0x14)) {
+       wParam == 0x02 || wParam == 0x14 ||
+       (wParam == 0x0D && GetKeyState(VK_CONTROL) < 0))) {
     return 0;
   }
   if (message == WM_DESTROY) RemoveWindowSubclass(window, PromptProc, id);
@@ -2715,7 +2747,10 @@ LRESULT CALLBACK SessionPane::TranscriptProc(HWND window, UINT message,
   }
   // The 0x06 Ctrl+F leaves behind, which a read-only box would answer with
   // a beep after the dialog has closed.
-  if (message == WM_CHAR && (wParam == 0x06 || wParam == 0x02 || wParam == 0x14)) {
+  // Ctrl+Shift+M's 0x0D too, which is Enter's character.
+  if (message == WM_CHAR &&
+      (wParam == 0x06 || wParam == 0x02 || wParam == 0x14 ||
+       (wParam == 0x0D && GetKeyState(VK_CONTROL) < 0))) {
     return 0;
   }
   // Bookmarks reach the transcript the same way, and for the same reason: the

@@ -147,7 +147,7 @@ class SessionPane {
       std::function<std::wstring(const std::wstring& path, size_t line)>;
   void SetFileOpener(FileOpener opener) { fileOpener_ = std::move(opener); }
 
-  // L and Shift+L (claude-gui-lkk.101): the caret onto the next or previous
+  // K and Shift+K (claude-gui-lkk.101, .106): the caret onto the next or previous
   // web address on screen, so that Alt+Enter opens it.  Collapsed blocks are
   // passed over, not expanded.
   void GoToLink(bool backwards);
@@ -162,6 +162,10 @@ class SessionPane {
   // of the next or previous markdown table on screen.  Says the table's size
   // and the header line, as NVDA does on coming into a table.
   void GoToTable(bool backwards);
+  // L and Shift+L (claude-gui-lkk.106): the caret onto the first item's marker
+  // of the next or previous markdown list, a nested one counting as a list.
+  // Says the list's size and the item's line.
+  void GoToList(bool backwards);
   // I and Shift+I: the caret onto the marker of the next or previous item of
   // a markdown list, nested or not.  Says the item's line, and in front of
   // it the list's size when the item is in another list than the caret was.

@@ -52,6 +52,17 @@ std::vector<List> FindLists(const Transcript& transcript);
 // The innermost list `offset` is in, between its start and its end.
 std::optional<size_t> ListAt(const std::vector<List>& lists, size_t offset);
 
+// L and Shift+L (claude-gui-lkk.106), NVDA's list keys.  A nested list is a
+// list of its own, as in NVDA.  The first list that starts after `offset`:
+// from a list's first item that is the one after it, or the list inside it.
+std::optional<size_t> NextList(const std::vector<List>& lists, size_t offset);
+
+// The last list that starts before the line `offset` is on in `text`.  From
+// an item below the first that is the caret's own list -- the innermost, the
+// one that started last -- as Shift+T goes back to the table's header.
+std::optional<size_t> PreviousList(const std::vector<List>& lists,
+                                   const std::wstring& text, size_t offset);
+
 struct ItemPosition {
   size_t list = 0;
   size_t item = 0;

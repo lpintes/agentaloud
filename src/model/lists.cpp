@@ -221,6 +221,24 @@ std::optional<size_t> ListAt(const std::vector<List>& lists, size_t offset) {
   return found;
 }
 
+// Lists are in the order they start, a nested one after its parent, so the
+// first and the last match are the nearest.
+std::optional<size_t> NextList(const std::vector<List>& lists, size_t offset) {
+  for (size_t l = 0; l < lists.size(); ++l) {
+    if (lists[l].start > offset) return l;
+  }
+  return std::nullopt;
+}
+
+std::optional<size_t> PreviousList(const std::vector<List>& lists,
+                                   const std::wstring& text, size_t offset) {
+  const size_t here = LineStart(text, std::min(offset, text.size()));
+  for (size_t l = lists.size(); l-- > 0;) {
+    if (lists[l].start < here) return l;
+  }
+  return std::nullopt;
+}
+
 std::optional<ItemPosition> NextItem(const std::vector<List>& lists,
                                      size_t offset) {
   std::optional<ItemPosition> found;

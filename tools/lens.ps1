@@ -67,6 +67,12 @@ public class Lens {
   }
   public static bool Chord(IntPtr control, int key, bool ctrl, bool shift,
                            bool alt) {
+    return Chord(control, key, ctrl, shift, alt, 0);
+  }
+  // character != 0: also the WM_CHAR TranslateMessage would make of the key,
+  // posted while the modifiers are still down, as a real key has them.
+  public static bool Chord(IntPtr control, int key, bool ctrl, bool shift,
+                           bool alt, int character) {
     bool ok = false;
     System.Threading.Thread t = new System.Threading.Thread(() => {
       uint me = GetCurrentThreadId();
@@ -80,6 +86,9 @@ public class Lens {
       if (alt) { state[0x12] = 0x80; state[0xA4] = 0x80; }
       ok = SetKeyboardState(state);
       PostMessageW(control, 0x0100, (IntPtr)key, IntPtr.Zero);  // WM_KEYDOWN
+      if (character != 0) {
+        PostMessageW(control, 0x0102, (IntPtr)character, IntPtr.Zero);  // WM_CHAR
+      }
       // The message is handled on the target's thread; the state must still
       // be set when it is.
       System.Threading.Thread.Sleep(300);
@@ -160,10 +169,14 @@ function Send-LensKey([IntPtr]$Control, [int]$VirtualKey) {
 #
 # -Alt posle stale WM_KEYDOWN, nie WM_SYSKEYDOWN: s Ctrl+Alt (tabulka,
 # lkk.103) to tak posiela aj system, samotny Alt+klavesa sa takto overit neda.
+#
+# -Char posle za klavesou aj WM_CHAR, este pri drzanom modifikatore, ako ho
+# spravi TranslateMessage zo skutocnej klavesy: Ctrl+Shift+M necha 0x0D
+# (lkk.106), a ci ho pole zahodi, sa bez neho overit neda.
 function Send-LensChord([IntPtr]$Control, [int]$VirtualKey, [switch]$Ctrl,
-                        [switch]$Shift, [switch]$Alt) {
+                        [switch]$Shift, [switch]$Alt, [int]$Char = 0) {
   return [Lens]::Chord($Control, $VirtualKey, $Ctrl.IsPresent, $Shift.IsPresent,
-                       $Alt.IsPresent)
+                       $Alt.IsPresent, $Char)
 }
 
 # Kde stoji kurzor v poli prepisu: EM_GETSEL bez ukazovatelov vrati zaciatok
