@@ -144,6 +144,7 @@ UI_SRCS := src/ui/session_pane.cpp src/ui/session_window.cpp src/ui/main_window.
            src/ui/find_dialog.cpp src/ui/about_dialog.cpp \
            src/ui/tasks_dialog.cpp src/ui/plan_dialog.cpp \
            src/ui/sign_in_dialog.cpp src/ui/links_dialog.cpp src/ui/model_dialog.cpp \
+           src/ui/yes_no_dialog.cpp \
            src/ui/signals.cpp
 
 APP_SRCS := $(I18N_SRCS) $(WIN_SRCS) $(AGENT_SRCS) $(PROTO_SRCS) $(MODEL_SRCS) $(UI_SRCS) \

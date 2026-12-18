@@ -24,6 +24,7 @@
 #define IDD_FORM_FIELD      112
 #define IDD_FORM_URL        113
 #define IDD_MODELS          114
+#define IDD_YES_NO          115
 
 #define IDC_DETAILS_ID          1000
 #define IDC_DETAILS_MODEL       1001
@@ -163,6 +164,9 @@
 #define IDC_MODELS_LIST_LABEL   1241
 #define IDC_MODELS_EFFORT       1242
 #define IDC_MODELS_EFFORT_LABEL 1243
+
+// Otázka áno/nie.  See ui/yes_no_dialog.h.
+#define IDC_YESNO_TEXT          1250
 
 // Formulár od MCP servera.  One field per dialog; of the three controls for
 // the value, the one the field needs is shown.  See ui/form_dialog.h.

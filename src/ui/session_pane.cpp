@@ -30,6 +30,7 @@
 #include "ui/sign_in_dialog.h"
 #include "ui/signals.h"
 #include "ui/tasks_dialog.h"
+#include "ui/yes_no_dialog.h"
 #include "win/clipboard.h"
 #include "win/file_dialog.h"
 #include "win/paths.h"
@@ -2344,13 +2345,10 @@ void SessionPane::OnOfferSignIn() {
   const std::wstring agent =
       model::Utf16FromUtf8(backend_->capabilities().agentName);
   const std::wstring question = i18n::Format(Str::kSignInOffer, {agent});
-  // A message box and not a template: two answers, both the system's own
-  // words, and Esc means No.
-  const int answer =
-      MessageBoxW(host_, question.c_str(), L"" APP_NAME,
-                  MB_YESNO | MB_ICONQUESTION);
+  // Not MB_YESNO: that box ignores Esc and Alt+F4 (claude-gui-lkk.5.35).
+  const bool yes = AskYesNo(host_, question);
   signals::StopRepeating();
-  if (answer == IDYES) SignIn();
+  if (yes) SignIn();
 }
 
 void SessionPane::SignIn() {

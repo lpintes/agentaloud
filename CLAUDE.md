@@ -494,6 +494,9 @@ v `--help`, ale CLI ho berie.
   `.rc` je v UTF-8 a windres to musí vedieť (`#pragma code_page(65001)`, plus
   `--codepage` v Makefile) — inak sa diakritika v popiskoch **ticho** zmení na
   dvojice znakov a preloží sa to.
+- **Otázka áno/nie je `ui::AskYesNo`, nikdy `MessageBoxW` s `MB_YESNO`.**
+  Systémová správa bez tlačidla Zrušiť **ticho** ignoruje Esc aj Alt+F4
+  (overené naostro, claude-gui-lkk.5.35). V `AskYesNo` je Nie `IDCANCEL`.
 - **Texty dialógu sú z katalógu, nie zo šablóny.** Šablóna je jedna pre všetky
   jazyky a jej slovenské slová sú len náhrada pre rozloženie; titulok a každý
   popisok či tlačidlo dosadí `ui::LocalizeDialog` (`ui/dialog_texts.cpp`) ako

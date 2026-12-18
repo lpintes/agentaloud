@@ -404,6 +404,19 @@ BEGIN
     DEFPUSHBUTTON   "&Zavrieť", IDCANCEL, 176, 84, 56, 14
 END
 
+// Otázka áno/nie.  Nie is IDCANCEL so that Esc and Alt+F4 answer it -- a
+// MB_YESNO message box ignores both (claude-gui-lkk.5.35).
+IDD_YES_NO DIALOGEX 0, 0, 240, 72
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION APP_NAME " — otázka"
+FONT 9, "Segoe UI", 400, 0, 1
+BEGIN
+    LTEXT           "", IDC_YESNO_TEXT, 8, 8, 224, 36, SS_NOPREFIX
+
+    DEFPUSHBUTTON   "&Áno", IDOK, 116, 52, 56, 14
+    PUSHBUTTON      "&Nie", IDCANCEL, 176, 52, 56, 14
+END
+
 // Prihlásenie agenta.  What to do next, the address and the code, each in a
 // read-only box so that it can be read by character and copied.  The field
 // for the code the page gives back, and its button, are shown only to an

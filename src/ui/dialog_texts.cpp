@@ -134,6 +134,9 @@ const std::vector<Template>& Templates() {
         {IDC_SIGNIN_COPY, Str::kDlgSignInCopy},
         {IDC_SIGNIN_SUBMIT, Str::kDlgSignInSubmit},
         {IDCANCEL, Str::kDlgSignInCancel}}},
+      {IDD_YES_NO,
+       Str::kDlgYesNoCaption,
+       {{IDOK, Str::kDlgYes}, {IDCANCEL, Str::kDlgNo}}},
   };
   return templates;
 }
