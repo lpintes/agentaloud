@@ -272,7 +272,9 @@ jeho plné znenie.** Nový invariant alebo zmenu píš do oboch súborov.
    Pípnutie nie je náhrada reči; chýbajúca `nvdaControllerClient.dll` sa
    ohlási dialógom (`WarnIfMute`). **Za zavretým dialógom sa hovoriť nedá**
    a časovač proti čítačke sa nepoužíva — dialóg, ktorého odpoveď je veta,
-   zostane otvorený (Ctrl+F, `SearchAndSay`).
+   zostane otvorený (Ctrl+F, `SearchAndSay`). Esc počas ťahu sa pýta
+   (`confirm-interrupt`); „prerušujem" za otázkou zanikne a to sa prijalo.
+   Otázku zavrie koniec ťahu aj žiadosť agenta (`CloseInterruptQuestion`).
 7. **Reč, ktorá prišla sama, sa neprerušuje.** `interrupt=true` v
    `Speech::Say` len pre odozvu na klávesu; `cancelSpeech` vyprázdni celú
    frontu NVDA.

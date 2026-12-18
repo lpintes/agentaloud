@@ -2534,6 +2534,12 @@ void TestSettingsWrite() {
   app::Settings marksOff = app::Settings::Parse("heading-marks=nie\n");
   marksOff.Check(backends);
   CHECK(marksOff.error().find(L"heading-marks") != std::wstring::npos);
+  // Potvrdenie prerusenia: predvolene zapnute, ten isty vypinac.
+  CHECK(app::Settings::Parse("").ConfirmInterrupt());
+  CHECK(!app::Settings::Parse("confirm-interrupt=0\n").ConfirmInterrupt());
+  app::Settings confirmBad = app::Settings::Parse("confirm-interrupt=ano\n");
+  confirmBad.Check(backends);
+  CHECK(confirmBad.error().find(L"confirm-interrupt") != std::wstring::npos);
   CHECK(soundsOff.error().find(L"off") != std::wstring::npos);
 
   // Jazyk: sk, en alebo prazdny riadok-sablona; nic ine.

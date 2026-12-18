@@ -21,7 +21,11 @@ namespace ui {
 
 // Modal, titled "<app> — otázka": the question says what it is about.  True
 // only for Áno; Nie, Esc and Alt+F4 are all false.  Áno is the default button.
-bool AskYesNo(HWND owner, const std::wstring& question);
+//
+// `open`, when given, holds the dialog's window while it is up and nullptr
+// again after: a caller whose question can stop making sense on its own (the
+// turn it asks about ended) closes it with EndDialog(*open, IDCANCEL).
+bool AskYesNo(HWND owner, const std::wstring& question, HWND* open = nullptr);
 
 }  // namespace ui
 

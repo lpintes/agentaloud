@@ -188,6 +188,7 @@ S(kAgentNotRunning, L"agent už nebeží, prompt zostal v poli; novú session ot
 S(kPromptEmpty, L"prázdny prompt")
 S(kNothingRunning, L"nič nebeží")
 S(kInterruptFailed, L"prerušenie sa nepodarilo poslať")
+S(kConfirmInterrupt, L"Prerušiť bežiaci ťah?")
 S(kStopTasksConfirm, L"{0}; ďalšie Esc všetko zastaví")
 S(kStoppingTasks, L"zastavujem úlohy na pozadí")
 S(kTasksStopped, L"úlohy na pozadí zastavené")
@@ -249,8 +250,8 @@ S(kKeysSending,
   L"Odosielanie a ťah:\n"
   L"Ctrl+Enter — odošle prompt, aj počas ťahu; agent ho prevezme, keď "
   L"bude môcť. Len z poľa Prompt.\n"
-  L"Esc — preruší bežiaci ťah; odoslaný prompt sa tým nezahodí. "
-  L"Z oboch polí.\n"
+  L"Esc — preruší bežiaci ťah, najprv sa opýta (vypne confirm-interrupt=0); "
+  L"odoslaný prompt sa tým nezahodí. Z oboch polí.\n"
   L"Tab alebo Shift+Tab — prepne medzi prepisom a promptom.\n")
 S(kKeysTasks,
   L"Ctrl+T — úlohy na pozadí; zoznam sa za behu mení, Zastaviť zastaví "
@@ -642,6 +643,7 @@ S(kHelp,
   L"      check-updates=0\n"
   L"      sounds=0\n"
   L"      heading-marks=0\n"
+  L"      confirm-interrupt=0\n"
   L"      language=en\n"
   L"      projects=C:\\praca;D:\\klienti\n"
   L"  Platí to, čo nepovie príkazový riadok.  language je jeden z: {7};\n"
@@ -652,7 +654,8 @@ S(kHelp,
   L"  sounds=0 vypne tóny pre koniec ťahu a pre agenta, ktorý čaká\n"
   L"  na odpoveď.  heading-marks=0 vynechá \"# \" pred každým promptom\n"
   L"  a odpoveďou, ktoré z nich robí nadpisy markdownu pre navigáciu\n"
-  L"  čítača obrazovky v markdowne.\n"
+  L"  čítača obrazovky v markdowne.  confirm-interrupt=0 preruší ťah\n"
+  L"  klávesom Esc hneď, bez otázky.\n"
   L"  <backend>.executable je CLI toho backendu ako pri --executable,\n"
   L"  ale relatívna cesta je voči priečinku s {8}, aby prenosná\n"
   L"  inštalácia cestovala aj so svojím CLI.  <backend>.env.<MENO>\n"

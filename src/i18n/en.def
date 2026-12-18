@@ -186,6 +186,7 @@ S(kAgentNotRunning, L"the agent is no longer running, the prompt stays in the fi
 S(kPromptEmpty, L"empty prompt")
 S(kNothingRunning, L"nothing is running")
 S(kInterruptFailed, L"the interrupt could not be sent")
+S(kConfirmInterrupt, L"Interrupt the running turn?")
 S(kStopTasksConfirm, L"{0}; Esc again stops all of it")
 S(kStoppingTasks, L"stopping background tasks")
 S(kTasksStopped, L"background tasks stopped")
@@ -247,8 +248,9 @@ S(kKeysSending,
   L"Sending and the turn:\n"
   L"Ctrl+Enter — sends the prompt, also during a turn; the agent takes it "
   L"when it can. Only from the Prompt field.\n"
-  L"Esc — interrupts the running turn; a prompt already sent is not "
-  L"dropped. From either field.\n"
+  L"Esc — interrupts the running turn, asking first (confirm-interrupt=0 "
+  L"turns that off); a prompt already sent is not dropped. From either "
+  L"field.\n"
   L"Tab or Shift+Tab — switches between the transcript and the prompt.\n")
 S(kKeysTasks,
   L"Ctrl+T — background tasks; the list changes as they run, Stop stops the "
@@ -637,6 +639,7 @@ S(kHelp,
   L"      check-updates=0\n"
   L"      sounds=0\n"
   L"      heading-marks=0\n"
+  L"      confirm-interrupt=0\n"
   L"      language=sk\n"
   L"      projects=C:\\work;D:\\clients\n"
   L"  What the command line does not say applies.  language is one of:\n"
@@ -648,7 +651,8 @@ S(kHelp,
   L"  of a turn and for an agent waiting for an answer.  heading-marks=0\n"
   L"  leaves out the \"# \" in front of every prompt and answer, which\n"
   L"  makes them markdown headings for a screen reader's markdown\n"
-  L"  navigation.\n"
+  L"  navigation.  confirm-interrupt=0 makes Esc interrupt a turn at once,\n"
+  L"  without asking.\n"
   L"  <backend>.executable is that backend's CLI, as with --executable,\n"
   L"  but a relative path is relative to the folder of {8}, so that a\n"
   L"  portable installation travels with its CLI.  <backend>.env.<NAME>\n"

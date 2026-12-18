@@ -280,6 +280,16 @@ Pravidlá, ktoré platia naprieč projektom. Každé z nich zlyháva **ticho**.
    nastanú tam, kde ich autor tejto aplikácie neuvidí. Kde treba prehovoriť po
    zmene fokusu, musí to teda urobiť niekto iný než časovač — dialóg, alebo
    fokus položený rovno na text, ktorý má zaznieť.
+
+   **Esc počas ťahu sa pýta** (`confirm-interrupt`, claude-gui-lkk.5.36) a tu
+   sa stratu vety vedome prijalo: po Áno zanikne „prerušujem" aj „prerušené"
+   za titulkom okna, odskúšané naostro 18. 12. 2026. Stav nesie stavový
+   riadok a prerušenie poznať z toho, že agent stíchne; tón ani dialóg otvorený
+   do konca ťahu autor nechcel. Otázka sa sama zavrie ako Nie
+   (`SessionPane::CloseInterruptQuestion`), keď ťah alebo proces skončí, alebo
+   príde žiadosť o povolenie, otázka, formulár či ponuka prihlásenia — inak by
+   po nej Áno prerušilo ťah, ktorý už nebeží, alebo by visela pod dialógom,
+   na ktorý agent čaká.
 7. **Reč, ktorá prišla sama, sa neprerušuje.** `interrupt=true` v `Speech::Say`
    patrí výlučne odozve na klávesu (`ui::SessionPane::Announce`); čokoľvek, čo
    prišlo zo streamu, ide do fronty a čaká. Dôvod nie je zdvorilosť:

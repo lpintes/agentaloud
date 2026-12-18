@@ -46,6 +46,10 @@ class TasksDialog;
 // as markdown headings (model::Transcript::SetHeadingMarks).
 void SetHeadingMarks(bool on);
 
+// From the settings, once at start-up (`confirm-interrupt`): whether Esc
+// during a turn asks before interrupting it.
+void SetConfirmInterrupt(bool on);
+
 // Events have arrived; drain the queue.  Posted, not sent: the reader thread
 // must not wait for the screen.
 constexpr UINT kMsgDrain = WM_APP + 1;
@@ -188,7 +192,17 @@ class SessionPane {
   // press and not by a dialog: a dialog closing moves the focus, and NVDA
   // drowns any sentence said after it (invariant 6) -- both "zastavujem" and
   // the end that follows a tenth of a second later.
+  //
+  // During a turn it asks first, Áno or Nie, unless confirm-interrupt=0
+  // (claude-gui-lkk.5.36): Esc is pressed out of habit, to collapse a block or
+  // leave a field, and a turn interrupted by mistake is work lost.  A dialog
+  // here, unlike above, because a second Esc is exactly the habit that does
+  // the damage.
   void Interrupt();
+  // Closes the question Interrupt put up, if it is up: the turn ended or the
+  // agent wants an answer to something else, and the question no longer
+  // means what it said.
+  void CloseInterruptQuestion();
   // Any key but Esc and a lone modifier calls the second Esc off.  Ctrl is
   // spared because it is what silences NVDA between the two.
   void DisarmStop(WPARAM key);
@@ -518,6 +532,8 @@ class SessionPane {
   std::vector<agent::BackgroundTask> tasks_;
   // The first Esc of two has been pressed (Interrupt).
   bool stopArmed_ = false;
+  // Interrupt's question, while it is up (CloseInterruptQuestion).
+  HWND interruptQuestion_ = nullptr;
   // The second one has, and the list has not emptied yet.  The empty list is
   // the end of the action and is said (invariant 6, twice).
   bool stoppingAll_ = false;

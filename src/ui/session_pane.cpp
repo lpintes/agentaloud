@@ -42,6 +42,7 @@ using i18n::Str;
 namespace {
 
 bool gHeadingMarks = true;
+bool gConfirmInterrupt = true;
 
 constexpr int kIdTranscriptLabel = 1001;
 constexpr int kIdTranscript = 1002;
@@ -317,6 +318,8 @@ std::wstring StartFailureText(const agent::StartFailure& failure) {
 }  // namespace
 
 void SetHeadingMarks(bool on) { gHeadingMarks = on; }
+
+void SetConfirmInterrupt(bool on) { gConfirmInterrupt = on; }
 
 bool SessionPane::Create(HWND host, HINSTANCE instance) {
   host_ = host;
@@ -910,6 +913,7 @@ void SessionPane::OnTurnHandedOn() {
 }
 
 void SessionPane::OnTurnEnded() {
+  CloseInterruptQuestion();
   busy_ = false;
   // Empty, not "done".  Done says nothing a reader can use -- what was done,
   // and when?  The field is there to answer "is it working right now", and the
@@ -972,6 +976,7 @@ void SessionPane::OnTurnEnded() {
 }
 
 void SessionPane::OnSessionEnded() {
+  CloseInterruptQuestion();
   ended_ = true;
   // A turn the process died in gets no TurnEnded; it is over all the same,
   // and nothing it was waiting for will come.
@@ -1031,6 +1036,7 @@ void SessionPane::SignalWaiting() const {
 }
 
 LRESULT SessionPane::OnPermission(LPARAM pointer) {
+  CloseInterruptQuestion();
   PendingPermission* pending = reinterpret_cast<PendingPermission*>(pointer);
 
   // Before the box goes up, not after: the call below does not return until
@@ -1058,6 +1064,7 @@ LRESULT SessionPane::OnPermission(LPARAM pointer) {
 }
 
 LRESULT SessionPane::OnQuestion(LPARAM pointer) {
+  CloseInterruptQuestion();
   PendingQuestion* pending = reinterpret_cast<PendingQuestion*>(pointer);
 
   // The model asking the reader something, which is not a permission however
@@ -1074,6 +1081,7 @@ LRESULT SessionPane::OnQuestion(LPARAM pointer) {
 }
 
 LRESULT SessionPane::OnForm(LPARAM pointer) {
+  CloseInterruptQuestion();
   PendingForm* pending = reinterpret_cast<PendingForm*>(pointer);
   SignalWaiting();
   pending->answer = FillForm(host_, *pending->request);
@@ -2155,6 +2163,16 @@ void SessionPane::Interrupt() {
     Announce(i18n::Text(Str::kNothingRunning));
     return;
   }
+  // Nie says nothing: the focus coming back is the answer, and NVDA would cut
+  // a sentence off anyway (invariant 6).  The turn can end, or a request can
+  // come, while the question is up; either closes it as Nie
+  // (CloseInterruptQuestion), so a yes here still means a turn is running.
+  if (gConfirmInterrupt &&
+      !AskYesNo(host_, i18n::Text(Str::kConfirmInterrupt),
+                &interruptQuestion_)) {
+    return;
+  }
+  if (!busy_) return;
   if (!backend_->Interrupt()) {
     // The session and the pane disagree about whether a turn is running.  Say
     // so rather than pretending: the reader is about to wait for something to
@@ -2169,6 +2187,14 @@ void SessionPane::Interrupt() {
   SetStatus(i18n::Text(Str::kInterrupting));
   Apply(model_.AppendInterrupted());
   Announce(i18n::Text(Str::kInterrupting));
+}
+
+void SessionPane::CloseInterruptQuestion() {
+  // EndDialog from outside the dialog is allowed on its own thread: it hides
+  // the box and gives the owner back at once, and the modal loop returns
+  // IDCANCEL when it next looks.  So a dialog opened right after it does not
+  // sit on top of a question nobody can answer any more.
+  if (interruptQuestion_ != nullptr) EndDialog(interruptQuestion_, IDCANCEL);
 }
 
 void SessionPane::DisarmStop(WPARAM key) {
@@ -2340,6 +2366,7 @@ void SessionPane::SaveTranscript() {
 }
 
 void SessionPane::OnOfferSignIn() {
+  CloseInterruptQuestion();
   if (ended_ || signInDialog_ != nullptr) return;
   SignalWaiting();
   const std::wstring agent =

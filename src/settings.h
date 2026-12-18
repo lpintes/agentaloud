@@ -133,12 +133,16 @@ class Settings {
   // screen reader's markdown navigation.  On unless the file says 0.
   bool HeadingMarks() const;
 
+  // Whether Esc during a turn asks before interrupting it
+  // (claude-gui-lkk.5.36).  On unless the file says 0: Esc is pressed out of
+  // habit, and a turn interrupted by mistake costs more than a question.
+  bool ConfirmInterrupt() const;
+
   // Checks every key against what the backends are and what each of them can
   // do: `backend` must name one of them, `<backend>.permission-mode` must be
-  // one of that backend's modes, check-updates, sounds and heading-marks are
-  // 0 or 1, `<backend>.env.` is followed by a name, given once whatever its
-  // case, and
-  // nothing else may be there.  Every
+  // one of that backend's modes, check-updates, sounds, heading-marks and
+  // confirm-interrupt are 0 or 1, `<backend>.env.` is followed by a name,
+  // given once whatever its case, and nothing else may be there.  Every
   // backend's lines are checked, not just the chosen one's -- a typo in the
   // codex lines would otherwise wait to be found the day codex is used.
   // A section must be headed by a full path, a folder only once by
@@ -203,6 +207,8 @@ inline constexpr char kSkippedVersionKey[] = "skipped-version";
 inline constexpr char kSoundsKey[] = "sounds";
 // "0" leaves the "# " out in front of "you: " and "<agent>: ".
 inline constexpr char kHeadingMarksKey[] = "heading-marks";
+// "0" lets Esc interrupt a turn without asking.
+inline constexpr char kConfirmInterruptKey[] = "confirm-interrupt";
 // The CLI and its environment, per backend (claude-gui-lkk.72):
 // codex.executable=bin\codex-x86_64-pc-windows-msvc.exe and
 // codex.env.CODEX_HOME=E:\codex.  For a portable installation, whose CLI is

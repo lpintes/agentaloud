@@ -479,6 +479,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
                                                  win::FolderKey));
     ui::signals::SetEnabled(settings.Sounds());
     ui::SetHeadingMarks(settings.HeadingMarks());
+    ui::SetConfirmInterrupt(settings.ConfirmInterrupt());
   }
   app::CheckBackend(&arguments, kBackends);
   // --executable is the CLI of the backend this start chose, whoever chose it;
